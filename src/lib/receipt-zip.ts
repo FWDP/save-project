@@ -1,8 +1,7 @@
-import { File } from 'expo-file-system';
-import { Platform } from 'react-native';
 import { strToU8, zipSync } from 'fflate';
 import type { ApiTransaction } from './api';
 import { exportBinaryFile } from './export-file';
+import { readReceiptBytes } from './receipt-file';
 export async function exportReceiptZip(transactions: ApiTransaction[]) {
   const files: Record<string, Uint8Array> = {};
   const manifest: string[] = [];
@@ -14,12 +13,7 @@ export async function exportReceiptZip(transactions: ApiTransaction[]) {
     seen.add(uri);
     let bytes: Uint8Array;
     try {
-      if (!/^(file:|content:|blob:|data:image\/)/.test(uri)) throw new Error('Receipt is not local.');
-      if (Platform.OS === 'web') {
-        const response = await fetch(uri);
-        if (!response.ok) throw new Error('Unavailable');
-        bytes = new Uint8Array(await response.arrayBuffer());
-      } else bytes = await new File(uri).bytes();
+      bytes = await readReceiptBytes(uri);
     } catch { missing++; manifest.push(`${item.id}: receipt unavailable on this device`); continue; }
     total += bytes.byteLength;
     if (total > 50 * 1024 * 1024) throw new Error('Receipt archive exceeds 50 MB. Export fewer receipts at a time.');

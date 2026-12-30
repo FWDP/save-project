@@ -4,30 +4,44 @@ const path = require('node:path');
 const load = require('./load-typescript.cjs');
 const root = path.join(__dirname, '../src/lib');
 
-test('receipt persistence waits for the copy and propagates copy failures', async () => {
-  let complete;
-  let copied = false;
+const concatBytesMock = (...arrays) => {
+  const total = arrays.reduce((n, a) => n + a.length, 0);
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const a of arrays) { out.set(a, offset); offset += a.length; }
+  return out;
+};
+// Identity crypto isolates the file flow; real AES-GCM is covered by secure-json.test.cjs.
+const secureJsonMock = {
+  encryptBytes: async b => b,
+  decryptBytes: async b => b,
+  toBase64: b => Buffer.from(b).toString('base64'),
+};
+
+test('receipt persistence encrypts at rest and propagates write failures', async () => {
+  const stored = new Map();
+  let writeFails = false;
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
   class File {
     constructor(...parts) { this.uri = parts.map(x => x.uri ?? x).join('/'); }
-    async copy() { await new Promise(resolve => { complete = resolve; }); copied = true; }
-    async base64() { assert.equal(copied, true); return 'aW1hZ2U='; }
-    delete() {}
+    async bytes() { return this.uri === 'file:///cache/resized.jpg' ? jpeg : (stored.get(this.uri) ?? new Uint8Array()); }
+    write(bytes) { if (writeFails) throw new Error('storage unavailable'); stored.set(this.uri, bytes); }
+    delete() { stored.delete(this.uri); }
   }
   class Directory { constructor() { this.uri = 'file:///documents/receipts'; } create() {} }
   const receipt = load(path.join(root, 'receipt-file.ts'), {
     'expo-file-system': { File, Directory, Paths: { document: 'file:///documents' } },
     'expo-image-manipulator': { SaveFormat: { JPEG: 'jpeg' }, ImageManipulator: { manipulate: () => ({ renderAsync: async () => ({ width: 1000, height: 1500, release() {}, saveAsync: async () => ({ uri: 'file:///cache/resized.jpg' }) }), release() {} }) } },
     'expo-crypto': { randomUUID: () => 'unique' }, 'react-native': { Platform: { OS: 'android' } },
+    './secure-json': secureJsonMock, '@noble/ciphers/utils': { concatBytes: concatBytesMock },
   });
-  let returned = false;
-  const pending = receipt.persistReceipt('content://provider/image.jpg').then(uri => { returned = true; return uri; });
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(returned, false);
-  complete();
-  const uri = await pending;
-  assert.equal(uri, 'file:///documents/receipts/unique.jpg');
-  assert.equal(await receipt.readReceiptAsBase64(uri), 'aW1hZ2U=');
-  File.prototype.copy = async () => { throw new Error('storage unavailable'); };
+  const uri = await receipt.persistReceipt('content://provider/image.jpg');
+  assert.equal(uri, 'file:///documents/receipts/unique.enc');
+  // Stored bytes carry the encryption magic header, not the raw JPEG.
+  const raw = stored.get(uri);
+  assert.equal(Buffer.from(raw.subarray(0, 8)).toString('ascii'), 'SAVEENC1');
+  assert.equal(await receipt.readReceiptAsBase64(uri), Buffer.from(jpeg).toString('base64'));
+  writeFails = true;
   await assert.rejects(receipt.persistReceipt('file:///image.jpg'), /storage unavailable/);
 });
 
@@ -74,6 +88,7 @@ test('receipt scans upload native files as authenticated multipart and surface A
     type = mime;
     async bytes() { return new TextEncoder().encode('receipt-bytes'); }
     slice() { throw new Error('Creating blobs from ArrayBufferView is not supported'); }
+    delete() {}
   }
   const parsed = { merchant: 'Shop', amount: 125.5, date: '2026-10-03', category: 'Food' };
   global.fetch = async (url, options) => {
@@ -95,6 +110,7 @@ test('receipt scans upload native files as authenticated multipart and surface A
     const api = load(path.join(root, 'api.ts'), {
       './local-finance': {},
       './auth': { accessToken: async () => 'test-token' },
+      './receipt-file': { decryptReceiptToTempFile: async () => 'file:///receipt.jpg' },
       'expo-file-system': { File: ReceiptFile },
       'expo/fetch': { fetch: (...args) => global.fetch(...args) },
       'expo-constants': { default: {} }, 'react-native': { Platform: { OS: 'android' } },
@@ -302,11 +318,12 @@ test('large receipts are resized and native image handles are released', async (
   const released = []; let resize;
   const image = index => ({ width: 4000, height: 6000, release: () => released.push(index), saveAsync: async () => ({ uri: 'file:///cache/small.jpg' }) });
   let rendered = 0;
-  class File { constructor(...parts) { this.uri = parts.map(p => p.uri ?? p).join('/'); } async copy() {} delete() {} }
+  class File { constructor(...parts) { this.uri = parts.map(p => p.uri ?? p).join('/'); } async bytes() { return new Uint8Array([0xff, 0xd8]); } write() {} delete() {} }
   class Directory { constructor() { this.uri = 'file:///receipts'; } create() {} }
   const receipt = load(path.join(root, 'receipt-file.ts'), {
     'expo-file-system': { File, Directory, Paths: { document: 'file:///documents' } },
     'expo-crypto': { randomUUID: () => 'image' }, 'react-native': { Platform: { OS: 'android' } },
+    './secure-json': secureJsonMock, '@noble/ciphers/utils': { concatBytes: concatBytesMock },
     'expo-image-manipulator': { SaveFormat: { JPEG: 'jpeg' }, ImageManipulator: { manipulate: () => ({ renderAsync: async () => image(++rendered), resize: size => { resize = size; }, release: () => released.push('context') }) } },
   });
   await receipt.persistReceipt('file:///large.jpg');
@@ -316,9 +333,8 @@ test('large receipts are resized and native image handles are released', async (
 
 test('receipt ZIP includes readable photos once and reports missing files', async () => {
   let archive;
-  class File { constructor(uri) { this.uri = uri; } async bytes() { if (this.uri.endsWith('missing')) throw new Error('missing'); return new Uint8Array([255, 216, 255, 217]); } }
   const { exportReceiptZip } = load(path.join(root, 'receipt-zip.ts'), {
-    'expo-file-system': { File }, 'react-native': { Platform: { OS: 'android' } },
+    './receipt-file': { readReceiptBytes: async uri => { if (uri.endsWith('missing')) throw new Error('missing'); return new Uint8Array([255, 216, 255, 217]); } },
     './export-file': { exportBinaryFile: async (name, bytes, type) => { assert.match(name, /\.zip$/); assert.equal(type, 'application/zip'); archive = bytes; } },
   });
   const result = await exportReceiptZip([{ id: 'a', date: '2026-10-26', receiptUri: 'file:///one', merchant: 'Shop' }, { id: 'b', receiptUri: 'file:///one' }, { id: 'c', receiptUri: 'file:///missing' }]);

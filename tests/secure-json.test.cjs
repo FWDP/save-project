@@ -61,3 +61,14 @@ test('missing keys read as null and identical plaintext yields distinct cipherte
   assert.notEqual(f.disk.get('a'), f.disk.get('b'));
   assert.deepEqual(await f.readSecureJSON('a'), await f.readSecureJSON('b'));
 });
+
+test('raw byte encryption round-trips for receipt files and uses a unique nonce', async () => {
+  const f = fixture();
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x02, 0x03]);
+  const sealed = await f.encryptBytes(jpeg);
+  assert.notDeepEqual(sealed, jpeg, 'ciphertext must differ from plaintext');
+  assert.deepEqual(await f.decryptBytes(sealed), jpeg, 'decryption must recover the exact bytes');
+  const sealed2 = await f.encryptBytes(jpeg);
+  assert.notDeepEqual(sealed, sealed2, 'each encryption must use a fresh nonce');
+  assert.deepEqual(await f.decryptBytes(sealed2), jpeg);
+});

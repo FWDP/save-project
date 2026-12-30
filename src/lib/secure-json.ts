@@ -18,7 +18,7 @@ const KEY_BYTES = 32;
 const IV_BYTES = 12;
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-function toBase64(bytes: Uint8Array): string {
+export function toBase64(bytes: Uint8Array): string {
   let out = '';
   for (let i = 0; i < bytes.length; i += 3) {
     const b0 = bytes[i];
@@ -105,6 +105,20 @@ export async function decryptString(stored: string): Promise<string> {
   const sealed = packed.subarray(IV_BYTES);
   const key = await getKey();
   return bytesToUtf8(gcm(key, iv).decrypt(sealed));
+}
+
+// Raw-byte AES-GCM helpers (IV prepended) reused for encrypting receipt files
+// at rest with the same per-install device key.
+export async function encryptBytes(data: Uint8Array): Promise<Uint8Array> {
+  const key = await getKey();
+  const iv = getRandomBytes(IV_BYTES);
+  return concatBytes(iv, gcm(key, iv).encrypt(data));
+}
+
+export async function decryptBytes(data: Uint8Array): Promise<Uint8Array> {
+  const key = await getKey();
+  const iv = data.subarray(0, IV_BYTES);
+  return gcm(key, iv).decrypt(data.subarray(IV_BYTES));
 }
 
 export async function readSecureJSON<T>(key: string): Promise<T | null> {

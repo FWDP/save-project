@@ -1,9 +1,10 @@
 import { DateField } from '@/components/date-field';
 import { Text, TextInput } from '@/components/accessible-text';
 import { useAccountFinance } from '@/components/providers/account-finance';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, View, Linking } from 'react-native';
 import { Image } from 'expo-image';
+import { receiptDisplayUri } from '@/lib/receipt-file';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   FinancePage,
@@ -32,6 +33,22 @@ function TransactionDetail() {
   });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const sourceReceipt = item?.receiptUri;
+  const [receipt, setReceipt] = useState<{ source: string; uri: string } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    if (
+      sourceReceipt &&
+      /^(file:|content:|data:image\/|blob:)/.test(sourceReceipt) &&
+      !/\.pdf(?:\?|$)/i.test(sourceReceipt)
+    ) {
+      void receiptDisplayUri(sourceReceipt)
+        .then((uri) => { if (!cancelled) setReceipt({ source: sourceReceipt, uri }); })
+        .catch(() => { if (!cancelled) setReceipt(null); });
+    }
+    return () => { cancelled = true; };
+  }, [sourceReceipt]);
+  const receiptUri = receipt && receipt.source === sourceReceipt ? receipt.uri : null;
   if (!item)
     return (
       <FinancePage title="Transaction" subtitle="This record is unavailable">
@@ -129,13 +146,15 @@ function TransactionDetail() {
               <Pressable onPress={() => Linking.openURL(item.receiptUri!)}>
                 <Text style={{ color: colors.link }}>Open PDF</Text>
               </Pressable>
-            ) : (
+            ) : receiptUri ? (
               <Image
-                source={{ uri: item.receiptUri }}
-                cachePolicy="disk"
+                source={{ uri: receiptUri }}
+                cachePolicy="none"
                 style={{ height: 300 }}
                 contentFit="contain"
               />
+            ) : (
+              <Text style={styles.rowMeta}>Loading receipt…</Text>
             )}
             <Text style={styles.rowMeta}>
               Receipt files are currently stored on the device where they were

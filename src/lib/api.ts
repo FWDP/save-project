@@ -441,6 +441,7 @@ export async function scanReceiptWithAi(
   const body = new FormData();
   const name = `receipt.${mimeType.split('/')[1]}`;
   let receiptFetch = fetch;
+  let tempScanUri: string | undefined;
   if (Platform.OS === 'web') {
     const image = await fetch(uri);
     if (!image.ok) throw new Error('Could not read the receipt image.');
@@ -449,18 +450,32 @@ export async function scanReceiptWithAi(
     body.append('file', blob, name);
   } else {
     const { File } = await import('expo-file-system');
-    const file = new File(uri);
-    if (!file.exists || !file.size || file.size > 10 * 1024 * 1024) throw new Error('Choose an existing, non-empty receipt image up to 10 MB.');
-    // Pass the File directly: slice() constructs a typed-array Blob unsupported by RN.
+    const { decryptReceiptToTempFile } = await import('./receipt-file');
+    // Receipts are encrypted at rest; upload a transient decrypted copy. RN
+    // FormData needs a real File (slice() builds a typed-array Blob it rejects).
+    tempScanUri = await decryptReceiptToTempFile(uri);
+    const file = new File(tempScanUri);
+    if (!file.exists || !file.size || file.size > 10 * 1024 * 1024) {
+      file.delete();
+      throw new Error('Choose an existing, non-empty receipt image up to 10 MB.');
+    }
     body.append('file', file);
     receiptFetch = (await import('expo/fetch')).fetch as typeof fetch;
   }
   body.append('categories', JSON.stringify(categories));
-  const response = await apiFetch(`${getApiBaseUrl()}/receipts/scan`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
-    body,
-  }, 60_000, receiptFetch);
+  let response: Response;
+  try {
+    response = await apiFetch(`${getApiBaseUrl()}/receipts/scan`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body,
+    }, 60_000, receiptFetch);
+  } finally {
+    if (tempScanUri) {
+      const { File } = await import('expo-file-system');
+      new File(tempScanUri).delete();
+    }
+  }
 
   if (!response.ok) {
     let errMessage = `Failed to scan receipt (HTTP ${response.status})`;
