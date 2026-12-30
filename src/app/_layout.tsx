@@ -11,16 +11,18 @@ import {
 } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, useColorScheme, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { FinanceDataProvider } from '@/components/providers/finance-data-provider';
+import { financePalettes } from '@/constants/finance-theme';
+import { useAppColorScheme } from '@/hooks/use-app-color-scheme';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function TabLayout() {
   const router = useRouter();
-  const colorScheme = useColorScheme();
+  const colorScheme = useAppColorScheme();
   const currentAccount = useRef<string | null | undefined>(undefined);
   const [account, setAccount] = useState<string | null | undefined>(undefined);
   useEffect(() => { void usePreferences.getState().load().catch(() => {}); }, []);
@@ -60,7 +62,7 @@ export default function TabLayout() {
       <View
         style={{
           flex: 1,
-          backgroundColor: '#070d1a',
+          backgroundColor: financePalettes[colorScheme].background,
           justifyContent: 'center',
         }}
       >
@@ -76,7 +78,7 @@ export default function TabLayout() {
           screenOptions={{
             headerShown: false,
             orientation: 'default',
-            contentStyle: { backgroundColor: '#070d1a' },
+            contentStyle: { backgroundColor: financePalettes[colorScheme].background },
           }}
         >
           <Stack.Protected guard={Boolean(account)}>

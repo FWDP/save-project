@@ -11,12 +11,15 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { FinancePage } from '@/components/layout/finance-page';
+import { useFinanceColors, useThemedStyles, type FinanceColors } from '@/constants/finance-theme';
 import { saveTransactionDraft } from '@/lib/transaction-writes';
 import { useExpenseDraftStore } from '@/store/expense-draft-store';
 import { useFinanceStore } from '@/store/finance-store';
 
 function AddExpenseScreen() {
   const router = useRouter();
+  const colors = useFinanceColors();
+  const styles = useThemedStyles(makeStyles);
   const refresh = useRefreshFinance();
   const { categories, setTransactions } = useFinanceStore();
   const { draft, patchDraft, resetDraft } = useExpenseDraftStore();
@@ -168,12 +171,12 @@ function AddExpenseScreen() {
         </View>
         {analyzing ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
-            <ActivityIndicator size="small" color="#75b6ff" />
-            <Text style={{ color: '#75b6ff', fontSize: 12 }}>Analyzing receipt with Gemini Live…</Text>
+            <ActivityIndicator size="small" color={colors.link} />
+            <Text style={{ color: colors.link, fontSize: 12 }}>Analyzing receipt with Gemini Live…</Text>
           </View>
         ) : null}
         {aiStatus ? (
-          <Text style={[styles.attachment, { color: aiStatus.startsWith('✓') ? '#21c985' : '#75b6ff' }]}>
+          <Text style={[styles.attachment, { color: aiStatus.startsWith('✓') ? colors.success : colors.link }]}>
             {aiStatus}
           </Text>
         ) : null}
@@ -203,7 +206,7 @@ function AddExpenseScreen() {
             value={draft.category}
             maxLength={80}
             placeholder="Category"
-            placeholderTextColor="#65738c"
+            placeholderTextColor={colors.placeholder}
             onChangeText={(category) => patchDraft({ category })}
           />
           <Pressable
@@ -272,7 +275,7 @@ function AddExpenseScreen() {
           <Switch
             value={draft.recurring}
             onValueChange={(recurring) => patchDraft({ recurring })}
-            trackColor={{ false: '#21304a', true: '#5ca9ff' }}
+            trackColor={{ false: colors.borderStrong, true: colors.accent }}
           />
         </View>
       ) : null}
@@ -319,13 +322,15 @@ function Field({
   keyboardType?: 'decimal-pad';
   maxLength?: number;
 }) {
+  const colors = useFinanceColors();
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
         {...props}
         accessibilityLabel={label}
-        placeholderTextColor="#65738c"
+        placeholderTextColor={colors.placeholder}
         style={styles.input}
       />
       {help ? <Text style={styles.help}>{help}</Text> : null}
@@ -333,11 +338,11 @@ function Field({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: FinanceColors) => StyleSheet.create({
   segment: {
     flexDirection: 'row',
     borderWidth: 1,
-    borderColor: '#1b2941',
+    borderColor: c.border,
     borderRadius: 10,
     overflow: 'hidden',
   },
@@ -345,25 +350,25 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 15,
     alignItems: 'center',
-    backgroundColor: '#0d1629',
+    backgroundColor: c.surface,
   },
-  expenseActive: { backgroundColor: '#d9474d' },
-  incomeActive: { backgroundColor: '#18b95f' },
-  segmentText: { color: '#f4f7fb', fontWeight: '800' },
+  expenseActive: { backgroundColor: c.expense },
+  incomeActive: { backgroundColor: c.income },
+  segmentText: { color: c.text, fontWeight: '800' },
   twoColumns: { flexDirection: 'row', gap: 12 },
   field: { flex: 1 },
-  label: { color: '#e5ebf5', fontSize: 13, fontWeight: '700', marginBottom: 7 },
+  label: { color: c.text, fontSize: 13, fontWeight: '700', marginBottom: 7 },
   input: {
-    backgroundColor: '#081120',
+    backgroundColor: c.input,
     borderWidth: 1,
-    borderColor: '#1b2941',
+    borderColor: c.border,
     borderRadius: 9,
     paddingHorizontal: 13,
     paddingVertical: 13,
-    color: '#f4f7fb',
+    color: c.text,
   },
-  placeholder: { color: '#65738c' },
-  inputText: { color: '#edf2fa', fontSize: 13 },
+  placeholder: { color: c.placeholder },
+  inputText: { color: c.text, fontSize: 13 },
   categoryRow: { flexDirection: 'row', gap: 9 },
   select: {
     flex: 1,
@@ -372,9 +377,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#081120',
+    backgroundColor: c.input,
     borderWidth: 1,
-    borderColor: '#1b2941',
+    borderColor: c.border,
     borderRadius: 9,
   },
   categoryArrowButton: {
@@ -383,56 +388,56 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  categoryArrow: { color: '#edf2fa', fontSize: 27, lineHeight: 30, fontWeight: '700' },
+  categoryArrow: { color: c.text, fontSize: 27, lineHeight: 30, fontWeight: '700' },
   newButton: {
     paddingHorizontal: 13,
     justifyContent: 'center',
     borderRadius: 9,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#4d83bd',
+    borderColor: c.infoBorder,
   },
-  newButtonText: { color: '#65acfa', fontWeight: '700' },
+  newButtonText: { color: c.link, fontWeight: '700' },
   options: {
-    backgroundColor: '#101c32',
+    backgroundColor: c.surfaceRaised,
     borderRadius: 9,
     borderWidth: 1,
-    borderColor: '#22334f',
+    borderColor: c.border,
     padding: 7,
   },
   option: { flexDirection: 'row', alignItems: 'center', padding: 10, gap: 9 },
   dot: { width: 9, height: 9, borderRadius: 5 },
-  optionText: { color: '#e7edf7' },
+  optionText: { color: c.text },
   details: {
     borderWidth: 1,
-    borderColor: '#26334a',
+    borderColor: c.borderStrong,
     borderRadius: 10,
     padding: 14,
     gap: 10,
   },
-  legend: { color: '#9aa6ba', fontSize: 13, fontWeight: '700' },
-  help: { color: '#8793a8', fontSize: 11, lineHeight: 17, marginTop: 6 },
+  legend: { color: c.textSecondary, fontSize: 13, fontWeight: '700' },
+  help: { color: c.textMuted, fontSize: 11, lineHeight: 17, marginTop: 6 },
   dashedButton: {
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#263a58',
+    borderColor: c.borderStrong,
     borderRadius: 8,
     padding: 12,
     alignItems: 'center',
   },
-  dashedText: { color: '#9aa8bd', fontWeight: '700', fontSize: 12 },
+  dashedText: { color: c.textMuted, fontWeight: '700', fontSize: 12 },
   switchRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 14,
-    backgroundColor: '#0d1629',
+    backgroundColor: c.surface,
     borderWidth: 1,
-    borderColor: '#1b2941',
+    borderColor: c.border,
     borderRadius: 10,
   },
-  switchText: { color: '#edf2fa', fontWeight: '700' },
-  muted: { color: '#8b97aa', fontWeight: '400' },
+  switchText: { color: c.text, fontWeight: '700' },
+  muted: { color: c.textMuted, fontWeight: '400' },
   receiptRow: { flexDirection: 'row', gap: 10 },
   receiptButton: {
     flex: 1,
@@ -440,43 +445,43 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#293a54',
+    borderColor: c.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
   receiptPrimary: {
     borderStyle: 'solid',
     borderWidth: 2,
-    borderColor: '#386a9e',
+    borderColor: c.infoBorder,
   },
-  receiptIcon: { color: '#62aaff', fontSize: 27 },
-  receiptTitle: { color: '#75b6ff', fontWeight: '700', marginTop: 8 },
-  receiptMeta: { color: '#8793a8', fontSize: 11, marginTop: 7 },
-  attachment: { color: '#21c985', fontSize: 10, marginTop: 8 },
-  error: { color: '#ff788c', fontSize: 11 },
+  receiptIcon: { color: c.link, fontSize: 27 },
+  receiptTitle: { color: c.link, fontWeight: '700', marginTop: 8 },
+  receiptMeta: { color: c.textMuted, fontSize: 11, marginTop: 7 },
+  attachment: { color: c.success, fontSize: 10, marginTop: 8 },
+  error: { color: c.danger, fontSize: 11 },
   actions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
     gap: 10,
     borderTopWidth: 1,
-    borderTopColor: '#19263d',
+    borderTopColor: c.border,
     paddingTop: 12,
   },
   cancel: {
     borderWidth: 1,
-    borderColor: '#263650',
+    borderColor: c.borderStrong,
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 9,
   },
-  cancelText: { color: '#e6edf8', fontWeight: '700' },
+  cancelText: { color: c.text, fontWeight: '700' },
   submit: {
-    backgroundColor: '#5ca9ff',
+    backgroundColor: c.accent,
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 9,
   },
-  submitText: { color: '#07111f', fontWeight: '800' },
+  submitText: { color: c.accentText, fontWeight: '800' },
 });
 
 export default function AccountPage() { return <AddExpenseScreen />; }

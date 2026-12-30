@@ -8,6 +8,7 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { FinancePage } from '@/components/layout/finance-page';
 import { useAccountFinance } from '@/components/providers/account-finance';
+import { useThemedStyles, type FinanceColors } from '@/constants/finance-theme';
 import { accountTransactionsCsv } from '@/lib/account-records';
 import type { ApiTransaction } from '@/lib/api';
 
@@ -140,6 +141,7 @@ function stats(items: ApiTransaction[]) {
 }
 
 function ReportsScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { currency, isLoading, syncError } = useAccountFinance();
   const money = (value: number) => new Intl.NumberFormat('en-PH', { style: 'currency', currency }).format(value);
   const { transactions, selectedMonth } = useAccountFinance();
@@ -362,6 +364,7 @@ function ReportTransactions({
   items: ApiTransaction[];
   money: (amount: number) => string;
 }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.card}>
       <Text style={styles.cardTitle}>{title} · {items.length}</Text>
@@ -391,6 +394,7 @@ function SinglePeriod({
   value: PeriodAKey;
   onChange: (value: PeriodAKey) => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.card}>
       <Text style={styles.periodLabel}>PERIOD</Text>
@@ -408,6 +412,7 @@ function PeriodButtons<Key extends string>({
   value: Key;
   onChange: (value: Key) => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.periods}>
       {options.map((period) => (
@@ -424,6 +429,7 @@ function PeriodButtons<Key extends string>({
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.metric}>
       <Text style={styles.metricLabel}>{label}</Text>
@@ -439,6 +445,7 @@ function CompareSummary({
   a: ReturnType<typeof stats>;
   b: ReturnType<typeof stats>;
 }) {
+  const styles = useThemedStyles(makeStyles);
   const { currency } = useAccountFinance();
   const money = (value: number) => new Intl.NumberFormat('en-PH', { style: 'currency', currency }).format(value);
   const rows: [string, number, number, (n: number) => string][] = [
@@ -479,106 +486,106 @@ function CompareSummary({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: FinanceColors) => StyleSheet.create({
   toolbar: { flexDirection: 'row', gap: 9 },
   segment: {
     flex: 1,
     flexDirection: 'row',
     borderWidth: 1,
-    borderColor: '#1e2b43',
+    borderColor: c.border,
     borderRadius: 9,
     overflow: 'hidden',
   },
   tab: { flex: 1, minWidth: 76, alignItems: 'center', paddingVertical: 12 },
-  tabActive: { backgroundColor: '#5ca9ff' },
-  tabText: { color: '#e6edf7', fontWeight: '700' },
+  tabActive: { backgroundColor: c.accent },
+  tabText: { color: c.text, fontWeight: '700' },
   export: {
     borderWidth: 1,
-    borderColor: '#263650',
+    borderColor: c.borderStrong,
     borderRadius: 9,
     paddingHorizontal: 9,
     paddingVertical: 8,
     justifyContent: 'center',
   },
-  exportText: { textAlign: 'center', color: '#e6edf7', fontWeight: '700' },
+  exportText: { textAlign: 'center', color: c.text, fontWeight: '700' },
   card: {
-    backgroundColor: '#0d1629',
+    backgroundColor: c.surface,
     borderWidth: 1,
-    borderColor: '#1c2941',
+    borderColor: c.border,
     borderRadius: 12,
     padding: 15,
     gap: 12,
   },
-  cardTitle: { color: '#f3f6fb', fontWeight: '800', fontSize: 14 },
-  periodLabel: { color: '#8e9bb0', fontSize: 11, fontWeight: '800' },
+  cardTitle: { color: c.text, fontWeight: '800', fontSize: 14 },
+  periodLabel: { color: c.textMuted, fontSize: 11, fontWeight: '800' },
   periods: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: {
     borderWidth: 1,
-    borderColor: '#26344d',
+    borderColor: c.borderStrong,
     borderRadius: 18,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  pillActive: { backgroundColor: '#5ca9ff', borderColor: '#5ca9ff' },
-  pillText: { color: '#e7edf7', fontSize: 11, fontWeight: '700' },
-  divider: { height: 1, backgroundColor: '#223049', marginVertical: 7 },
+  pillActive: { backgroundColor: c.accent, borderColor: c.accent },
+  pillText: { color: c.text, fontSize: 11, fontWeight: '700' },
+  divider: { height: 1, backgroundColor: c.border, marginVertical: 7 },
   metric: { flexDirection: 'row', alignItems: 'center', minHeight: 34 },
-  metricLabel: { color: '#a1aec2', flex: 1 },
-  metricValue: { color: '#f2f6fb', fontWeight: '800' },
+  metricLabel: { color: c.textSecondary, flex: 1 },
+  metricValue: { color: c.text, fontWeight: '800' },
   transactionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     paddingVertical: 11,
     borderBottomWidth: 1,
-    borderBottomColor: '#19263d',
+    borderBottomColor: c.border,
   },
   transactionDetails: { flex: 1, gap: 4 },
-  transactionDescription: { color: '#f2f6fb', fontSize: 13, fontWeight: '700' },
-  transactionMeta: { color: '#8e9bb0', fontSize: 11, lineHeight: 16 },
-  transactionAmount: { color: '#f2f6fb', fontWeight: '800', fontSize: 12 },
-  incomeAmount: { color: '#28ca83' },
-  count: { color: '#8996aa', marginRight: 10 },
+  transactionDescription: { color: c.text, fontSize: 13, fontWeight: '700' },
+  transactionMeta: { color: c.textMuted, fontSize: 11, lineHeight: 16 },
+  transactionAmount: { color: c.text, fontWeight: '800', fontSize: 12 },
+  incomeAmount: { color: c.income },
+  count: { color: c.textMuted, marginRight: 10 },
   barRow: { flexDirection: 'row', alignItems: 'center', minHeight: 50 },
   barLabel: {
     width: 112,
     textAlign: 'right',
     paddingRight: 12,
-    color: '#dce4ef',
+    color: c.text,
     fontSize: 11,
   },
   barArea: { flex: 1, gap: 4 },
-  bar: { height: 15, borderRadius: 4, backgroundColor: '#559be8' },
-  barB: { backgroundColor: '#dc9410' },
+  bar: { height: 15, borderRadius: 4, backgroundColor: c.blue },
+  barB: { backgroundColor: c.accent },
   legend: { flexDirection: 'row', justifyContent: 'center', gap: 16 },
-  legendA: { color: '#5ca9ff', fontSize: 11 },
-  legendB: { color: '#e9a113', fontSize: 11 },
-  empty: { color: '#7d8ba6', textAlign: 'center', padding: 15 },
+  legendA: { color: c.blue, fontSize: 11 },
+  legendB: { color: c.accent, fontSize: 11 },
+  empty: { color: c.textMuted, textAlign: 'center', padding: 15 },
   compareHead: {
     flexDirection: 'row',
     borderBottomWidth: 1,
-    borderBottomColor: '#243149',
+    borderBottomColor: c.border,
     paddingVertical: 9,
   },
   compareRow: {
     flexDirection: 'row',
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#19263d',
+    borderBottomColor: c.border,
     paddingVertical: 12,
   },
-  compareMetric: { flex: 1.4, color: '#9aa7bc', fontSize: 10 },
+  compareMetric: { flex: 1.4, color: c.textSecondary, fontSize: 10 },
   compareA: {
     flex: 1,
     textAlign: 'right',
-    color: '#69afff',
+    color: c.blue,
     fontSize: 10,
     fontWeight: '700',
   },
-  compareB: { flex: 1, textAlign: 'right', color: '#e7a522', fontSize: 10 },
-  change: { flex: 0.9, textAlign: 'right', color: '#8c99ad', fontSize: 9 },
-  positive: { color: '#28ca83' },
-  negative: { color: '#f05c70' },
+  compareB: { flex: 1, textAlign: 'right', color: c.accent, fontSize: 10 },
+  change: { flex: 0.9, textAlign: 'right', color: c.textMuted, fontSize: 9 },
+  positive: { color: c.income },
+  negative: { color: c.danger },
 });
 
 export default function ScopedReports() { return <><ReportsScreen /></>; }

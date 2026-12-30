@@ -32,6 +32,10 @@ function screen(overrides = {}) {
     '@/components/date-field': { DateField: 'DateField' },
     '@/components/providers/finance-data-provider': { useRefreshFinance: () => () => {} },
     '@/components/layout/finance-page': { FinancePage: 'FinancePage' },
+    '@/constants/finance-theme': {
+      useFinanceColors: () => new Proxy({}, { get: () => '#000000' }),
+      useThemedStyles: factory => factory(new Proxy({}, { get: () => '#000000' })),
+    },
     '@/lib/api': { scanReceiptWithAi: async () => { throw new Error('scan unavailable'); } },
     '@/lib/finance': load(path.join(__dirname, '../src/lib/finance.ts')),
     '@/lib/receipt-draft': {}, '@/lib/receipt-file': {}, 'expo-file-system': {},

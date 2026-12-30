@@ -3,6 +3,8 @@ import { useMemo, useState } from 'react';
 import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { FinancePage } from '@/components/layout/finance-page';
+import { useFinanceColors, useThemedStyles, type FinanceColors } from '@/constants/finance-theme';
+import { confirmAction } from '@/lib/confirm';
 import {
   createCategory,
   deleteCategory,
@@ -12,17 +14,19 @@ import {
 import { useFinanceStore } from '@/store/finance-store';
 
 const COLORS = [
-  '#5ca9ff',
-  '#8b5cf6',
-  '#ec4899',
-  '#f97316',
-  '#eab308',
-  '#22c55e',
-  '#14b8a6',
-  '#64748b',
+  '#4FA3F7',
+  '#8C7CF0',
+  '#F06C9B',
+  '#F2A33A',
+  '#F2B531',
+  '#34D399',
+  '#2EC4D6',
+  '#9FB0C8',
 ];
 
 function CategoriesScreen() {
+  const colors = useFinanceColors();
+  const styles = useThemedStyles(makeStyles);
   const { categories, setCategories } = useFinanceStore();
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<ApiCategory | null>(null);
@@ -71,33 +75,15 @@ function CategoriesScreen() {
       setMessage('Could not save categories on this device.');
     }
   };
-  const remove = (category: ApiCategory) =>
-    Alert.alert(
-      'Delete category?',
-      `Transactions using “${category.name}” will keep their existing label.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () =>
-            void (async () => {
-              try {
-                await deleteCategory(category.id);
-                const next = categories.filter(
-                  (item) => item.id !== category.id,
-                );
-                setCategories(next);
-              } catch {
-                Alert.alert(
-                  'Could not delete category',
-                  'Could not save categories on this device.',
-                );
-              }
-            })(),
-        },
-      ],
-    );
+  const remove = async (category: ApiCategory) => {
+    if (!(await confirmAction('Delete category?', `Transactions using “${category.name}” will keep their existing label.`))) return;
+    try {
+      await deleteCategory(category.id);
+      setCategories(categories.filter((item) => item.id !== category.id));
+    } catch {
+      Alert.alert('Could not delete category', 'Could not save categories on this device.');
+    }
+  };
 
   return (
     <FinancePage
@@ -120,7 +106,7 @@ function CategoriesScreen() {
         value={search}
         onChangeText={setSearch}
         placeholder="Search categories…"
-        placeholderTextColor="#65738c"
+        placeholderTextColor={colors.placeholder}
       />
       <View style={styles.list}>
         {filtered.map((item) => (
@@ -177,7 +163,7 @@ function CategoriesScreen() {
               value={name}
               onChangeText={setName}
               placeholder="Category name"
-              placeholderTextColor="#65738c"
+              placeholderTextColor={colors.placeholder}
             />
             <View style={styles.typeRow}>
               {(['expense', 'income'] as const).map((value) => (
@@ -223,33 +209,33 @@ function CategoriesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: FinanceColors) => StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  title: { color: '#f4f7fb', fontWeight: '800', fontSize: 15 },
-  subtitle: { color: '#7d8ba6', fontSize: 9, marginTop: 3 },
+  title: { color: c.text, fontWeight: '800', fontSize: 15 },
+  subtitle: { color: c.textMuted, fontSize: 9, marginTop: 3 },
   addTop: {
-    backgroundColor: '#5ca9ff',
+    backgroundColor: c.accent,
     borderRadius: 5,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  addTopText: { color: '#07111f', fontSize: 10, fontWeight: '800' },
+  addTopText: { color: c.accentText, fontSize: 10, fontWeight: '800' },
   search: {
-    backgroundColor: '#081120',
+    backgroundColor: c.input,
     borderWidth: 1,
-    borderColor: '#1b2941',
+    borderColor: c.border,
     borderRadius: 8,
     padding: 11,
-    color: '#f4f7fb',
+    color: c.text,
   },
   list: {
-    backgroundColor: '#0b1426',
+    backgroundColor: c.background,
     borderWidth: 1,
-    borderColor: '#17243b',
+    borderColor: c.border,
     borderRadius: 9,
     overflow: 'hidden',
   },
@@ -259,7 +245,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#17243b',
+    borderBottomColor: c.border,
   },
   icon: {
     width: 31,
@@ -270,17 +256,17 @@ const styles = StyleSheet.create({
   },
   iconDot: { width: 10, height: 10, borderRadius: 5 },
   rowText: { flex: 1, paddingHorizontal: 10 },
-  rowTitle: { color: '#eef3fb', fontSize: 11, fontWeight: '700' },
-  rowMeta: { color: '#687790', fontSize: 8, marginTop: 3 },
+  rowTitle: { color: c.text, fontSize: 11, fontWeight: '700' },
+  rowMeta: { color: c.textMuted, fontSize: 8, marginTop: 3 },
   action: {
     width: 30,
     height: 35,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  edit: { color: '#8b9ab1', fontSize: 15 },
-  delete: { color: '#e85b70', fontSize: 18 },
-  empty: { color: '#7d8ba6', textAlign: 'center', padding: 24 },
+  edit: { color: c.textMuted, fontSize: 15 },
+  delete: { color: c.danger, fontSize: 18 },
+  empty: { color: c.textMuted, textAlign: 'center', padding: 24 },
   fab: {
     position: 'absolute',
     right: 12,
@@ -288,19 +274,19 @@ const styles = StyleSheet.create({
     width: 54,
     height: 54,
     borderRadius: 27,
-    backgroundColor: '#5ca9ff',
+    backgroundColor: c.accent,
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 8,
   },
-  fabText: { color: '#06101e', fontSize: 28 },
+  fabText: { color: c.accentText, fontSize: 28 },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,4,12,0.74)',
+    backgroundColor: c.scrim,
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#0d172d',
+    backgroundColor: c.surface,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     padding: 18,
@@ -312,38 +298,38 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  sheetTitle: { color: '#f4f7fb', fontSize: 18, fontWeight: '800' },
-  close: { color: '#65acfa', fontWeight: '700' },
+  sheetTitle: { color: c.text, fontSize: 18, fontWeight: '800' },
+  close: { color: c.link, fontWeight: '700' },
   input: {
-    backgroundColor: '#081120',
+    backgroundColor: c.input,
     borderWidth: 1,
-    borderColor: '#1b2941',
+    borderColor: c.border,
     borderRadius: 9,
     padding: 13,
-    color: '#f4f7fb',
+    color: c.text,
   },
   typeRow: { flexDirection: 'row', gap: 8 },
   typeButton: {
     flex: 1,
-    backgroundColor: '#111d33',
+    backgroundColor: c.surfaceRaised,
     padding: 12,
     borderRadius: 9,
     alignItems: 'center',
   },
-  typeActive: { backgroundColor: '#315f93' },
-  typeText: { color: '#f4f7fb', fontWeight: '700' },
-  colorLabel: { color: '#9eabc0', fontSize: 11 },
+  typeActive: { backgroundColor: c.selectedSurface },
+  typeText: { color: c.text, fontWeight: '700' },
+  colorLabel: { color: c.textSecondary, fontSize: 11 },
   colors: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   color: { width: 29, height: 29, borderRadius: 15 },
-  colorActive: { borderWidth: 3, borderColor: '#fff' },
-  error: { color: '#ff788c', fontSize: 11 },
+  colorActive: { borderWidth: 3, borderColor: c.text },
+  error: { color: c.danger, fontSize: 11 },
   saveButton: {
-    backgroundColor: '#5ca9ff',
+    backgroundColor: c.accent,
     padding: 13,
     alignItems: 'center',
     borderRadius: 9,
   },
-  saveText: { color: '#07111f', fontWeight: '800' },
+  saveText: { color: c.accentText, fontWeight: '800' },
 });
 
 export default function ScopedPage() { return <><CategoriesScreen /></>; }

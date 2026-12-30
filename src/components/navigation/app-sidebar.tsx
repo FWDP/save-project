@@ -1,5 +1,6 @@
 import { Text } from '@/components/accessible-text';
 import { SaveLogo } from '@/components/save-logo';
+import { useThemedStyles, type FinanceColors } from '@/constants/finance-theme';
 import { type Href, usePathname, useRouter } from 'expo-router';
 import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
@@ -19,6 +20,7 @@ const menuItems: { label: string; href: Href; icon: string }[] = [
 ];
 
 export function AppSidebar({ visible, onClose }: AppSidebarProps) {
+  const styles = useThemedStyles(makeStyles);
   const pathname = usePathname();
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -69,20 +71,20 @@ export function AppSidebar({ visible, onClose }: AppSidebarProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: FinanceColors) => StyleSheet.create({
   modalRoot: { flex: 1, flexDirection: 'row' },
-  scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0, 4, 12, 0.76)' },
-  drawer: { height: '100%', backgroundColor: '#0d172d', borderRightWidth: 1, borderRightColor: '#1a2943', shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 8, height: 0 }, elevation: 20 },
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: c.scrim },
+  drawer: { height: '100%', backgroundColor: c.surface, borderRightWidth: 1, borderRightColor: c.border, shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 8, height: 0 }, elevation: 20 },
   brandRow: { minHeight: 112, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 17, paddingTop: 22 },
-  brandTitle: { color: '#f1f5fb', fontSize: 18, fontWeight: '800', marginLeft: 13, flex: 1 },
+  brandTitle: { color: c.text, fontSize: 18, fontWeight: '800', marginLeft: 13, flex: 1 },
   closeButton: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
-  closeText: { color: '#91a0ba', fontSize: 34, fontWeight: '300', lineHeight: 36 },
-  divider: { height: 1, backgroundColor: '#1a2943' },
+  closeText: { color: c.textMuted, fontSize: 34, fontWeight: '300', lineHeight: 36 },
+  divider: { height: 1, backgroundColor: c.border },
   menu: { paddingHorizontal: 10, paddingTop: 21, gap: 5 },
   menuItem: { height: 52, borderRadius: 10, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18 },
-  menuItemSelected: { backgroundColor: '#61a9f8' },
+  menuItemSelected: { backgroundColor: c.accent },
   menuItemPressed: { opacity: 0.78 },
-  menuIcon: { width: 38, color: '#8d9bb4', fontSize: 23, fontWeight: '600' },
-  menuText: { color: '#8d9bb4', fontSize: 17, fontWeight: '700' },
-  menuTextSelected: { color: '#081221' },
+  menuIcon: { width: 38, color: c.textMuted, fontSize: 23, fontWeight: '600' },
+  menuText: { color: c.textMuted, fontSize: 17, fontWeight: '700' },
+  menuTextSelected: { color: c.accentText },
 });

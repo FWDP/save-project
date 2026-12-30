@@ -2,19 +2,23 @@ import { DateField } from '@/components/date-field';
 import { Text, TextInput } from '@/components/accessible-text';
 import { useAccountFinance } from '@/components/providers/account-finance';
 import { useState } from 'react';
-import { Alert, Pressable, View, Linking } from 'react-native';
+import { Pressable, View, Linking } from 'react-native';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   FinancePage,
-  financePageStyles as styles,
+  useFinancePageStyles,
 } from '@/components/layout/finance-page';
+import { useFinanceColors } from '@/constants/finance-theme';
+import { confirmAction } from '@/lib/confirm';
 import { deleteTransaction, updateTransaction } from '@/lib/api';
 import { validDate } from '@/lib/finance';
 import { useFinanceStore } from '@/store/finance-store';
 function TransactionDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const styles = useFinancePageStyles();
+  const colors = useFinanceColors();
   const { transactions, currency } = useAccountFinance();
   const setTransactions = useFinanceStore(state => state.setTransactions);
   const item = transactions.find((row) => row.id === id);
@@ -69,34 +73,23 @@ function TransactionDetail() {
       setBusy(false);
     }
   };
-  const remove = () =>
-    Alert.alert(
-      'Delete transaction?',
-      'This permanently removes this record.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            setBusy(true);
-            try {
-              await deleteTransaction(id);
-              setTransactions(
-                useFinanceStore
-                  .getState()
-                  .transactions.filter((row) => row.id !== id),
-              );
-              router.back();
-            } catch {
-              setMessage('Could not delete. Please retry.');
-            } finally {
-              setBusy(false);
-            }
-          },
-        },
-      ],
-    );
+  const remove = async () => {
+    if (!(await confirmAction('Delete transaction?', 'This permanently removes this record.'))) return;
+    setBusy(true);
+    try {
+      await deleteTransaction(id);
+      setTransactions(
+        useFinanceStore
+          .getState()
+          .transactions.filter((row) => row.id !== id),
+      );
+      router.back();
+    } catch {
+      setMessage('Could not delete. Please retry.');
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <FinancePage
       title="Transaction details"
@@ -117,8 +110,8 @@ function TransactionDetail() {
               onChangeText={(value) => setForm({ ...form, [key]: value })}
               keyboardType={key === 'amount' ? 'decimal-pad' : 'default'}
               style={{
-                color: '#f4f7fb',
-                backgroundColor: '#081120',
+                color: colors.text,
+                backgroundColor: colors.input,
                 padding: 14,
                 borderRadius: 8,
                 marginTop: 8,
@@ -134,7 +127,7 @@ function TransactionDetail() {
             <Text style={styles.cardTitle}>Receipt on this device</Text>
             {/\.pdf(?:\?|$)/i.test(item.receiptUri) ? (
               <Pressable onPress={() => Linking.openURL(item.receiptUri!)}>
-                <Text style={{ color: '#75b6ff' }}>Open PDF</Text>
+                <Text style={{ color: colors.link }}>Open PDF</Text>
               </Pressable>
             ) : (
               <Image
@@ -151,7 +144,7 @@ function TransactionDetail() {
           </View>
         )}
       {message ? (
-        <Text accessibilityLiveRegion="polite" style={{ color: '#ff8195' }}>
+        <Text accessibilityLiveRegion="polite" style={{ color: colors.danger }}>
           {message}
         </Text>
       ) : null}
@@ -165,7 +158,7 @@ function TransactionDetail() {
         onPress={remove}
         style={{ padding: 18, alignItems: 'center' }}
       >
-        <Text style={{ color: '#ff8195', fontSize: 16 }}>
+        <Text style={{ color: colors.danger, fontSize: 16 }}>
           Delete transaction
         </Text>
       </Pressable>

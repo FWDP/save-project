@@ -4,6 +4,7 @@ import { SaveDashboard } from '@/components/dashboard/save-dashboard';
 import { MonthPicker } from '@/components/month-picker';
 import { AppSidebar } from '@/components/navigation/app-sidebar';
 import { useAccountFinance } from '@/components/providers/account-finance';
+import { useFinanceColors, useThemedStyles, type FinanceColors } from '@/constants/finance-theme';
 import { dashboardFromTransactions, expenseHistory } from '@/lib/account-dashboard';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
@@ -12,6 +13,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function DashboardScreen() {
   const router = useRouter();
+  const colors = useFinanceColors();
+  const styles = useThemedStyles(makeStyles);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { transactions, budgets, selectedMonth, isLoading: loading,
     syncError: error, lastUpdatedAt, refresh } = useAccountFinance();
@@ -29,17 +32,17 @@ export default function DashboardScreen() {
           <Text style={styles.iconText}>☰</Text>
         </Pressable>
         <SaveLogo size={32} />
-        <View style={{ flex: 1 }}><Text style={{ color: '#f4f7fb', fontSize: 18, fontWeight: '800' }}>SAVE · My finances</Text></View>
+        <View style={{ flex: 1 }}><Text style={{ color: colors.text, fontSize: 18, fontWeight: '800' }}>SAVE · My finances</Text></View>
         <Pressable accessibilityLabel="Transactions" style={{ padding: 12 }} onPress={openRecords}>
-          <Text style={{ color: '#75b6ff' }}>Records</Text>
+          <Text style={{ color: colors.link }}>Records</Text>
         </Pressable>
       </View>
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} tintColor="#55a6ff" />}>
-        <Text accessibilityLiveRegion="polite" style={{ color: '#9ba9bf', padding: 12 }}>{syncMessage}</Text>
-        {error ? <View style={{ padding: 16 }}><Text accessibilityRole="alert" style={{ color: '#ff788c' }}>{error}</Text>
-          <Pressable onPress={() => void refresh()} style={{ paddingVertical: 12 }}><Text style={{ color: '#75b6ff' }}>Reload device data</Text></Pressable></View> : null}
-        <Text style={{ color: '#f4f7fb', fontWeight: '700', padding: 12 }}>Monthly overview</Text>
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} tintColor={colors.accent} />}>
+        <Text accessibilityLiveRegion="polite" style={{ color: colors.textSecondary, padding: 12 }}>{syncMessage}</Text>
+        {error ? <View style={{ padding: 16 }}><Text accessibilityRole="alert" style={{ color: colors.danger }}>{error}</Text>
+          <Pressable onPress={() => void refresh()} style={{ paddingVertical: 12 }}><Text style={{ color: colors.link }}>Reload device data</Text></Pressable></View> : null}
+        <Text style={{ color: colors.text, fontWeight: '700', padding: 12 }}>Monthly overview</Text>
         <MonthPicker />
         <SaveDashboard
           monthKey={selectedMonth} accountName="My finances" currency="PHP"
@@ -58,8 +61,8 @@ export default function DashboardScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#070d1a' },
+const makeStyles = (c: FinanceColors) => StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: c.background },
   topBar: {
     height: 54,
     flexDirection: 'row',
@@ -67,7 +70,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     gap: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#17243b',
+    borderBottomColor: c.border,
   },
   iconButton: {
     width: 34,
@@ -75,33 +78,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconText: { color: '#c6d0e0', fontSize: 19 },
+  iconText: { color: c.textSecondary, fontSize: 19 },
   modeSelector: {
     flex: 1,
     maxWidth: 205,
     height: 34,
     flexDirection: 'row',
     borderRadius: 18,
-    backgroundColor: '#0d1629',
+    backgroundColor: c.surface,
     padding: 3,
   },
   modeSelected: {
     flex: 1,
     borderRadius: 15,
-    backgroundColor: '#172440',
+    backgroundColor: c.surfaceRaised,
     justifyContent: 'center',
     alignItems: 'center',
   },
   modeOption: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  modeSelectedText: { color: '#f4f7fb', fontSize: 10, fontWeight: '700' },
-  modeText: { color: '#65738c', fontSize: 10, fontWeight: '600' },
+  modeSelectedText: { color: c.text, fontSize: 10, fontWeight: '700' },
+  modeText: { color: c.placeholder, fontSize: 10, fontWeight: '600' },
   plainButton: {
     width: 30,
     height: 34,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  plainIcon: { color: '#9aa8bd', fontSize: 18 },
+  plainIcon: { color: c.textMuted, fontSize: 18 },
   scrollView: { flex: 1 },
   content: { paddingHorizontal: 10, paddingTop: 12, paddingBottom: 130 },
   fabGroup: {
@@ -117,26 +120,26 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#111c31',
+    backgroundColor: c.surfaceRaised,
     borderWidth: 1,
-    borderColor: '#263956',
+    borderColor: c.borderStrong,
   },
-  secondaryFabText: { color: '#55a6ff', fontSize: 19 },
+  secondaryFabText: { color: c.accent, fontSize: 19 },
   fab: {
     width: 56,
     height: 56,
     borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#55a6ff',
+    backgroundColor: c.accent,
     elevation: 8,
-    shadowColor: '#55a6ff',
+    shadowColor: c.accent,
     shadowOpacity: 0.35,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
   },
   fabText: {
-    color: '#07111f',
+    color: c.accentText,
     fontSize: 31,
     lineHeight: 33,
     fontWeight: '400',

@@ -2,13 +2,15 @@ import { DatabaseSyncSettings } from '@/components/database-sync-settings';
 import { readStatementPdf } from '@/lib/api';
 import { statementRows } from '@/lib/statement-import';
 import { exportReceiptZip } from '@/lib/receipt-zip';
-import { usePreferences, type TextSize } from '@/store/preferences-store';
+import { usePreferences, type Appearance, type TextSize } from '@/store/preferences-store';
 import { Text } from '@/components/accessible-text';
 import { displayDate , validDate } from '@/lib/finance';
 import {
     FinancePage,
-    financePageStyles as styles,
+    useFinancePageStyles,
 } from '@/components/layout/finance-page';
+import { useFinanceColors } from '@/constants/finance-theme';
+import { confirmAction } from '@/lib/confirm';
 import { useRefreshFinance } from '@/components/providers/finance-data-provider';
 import {
     createBudget,
@@ -36,10 +38,12 @@ import { useFinanceStore } from '@/store/finance-store';
 import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
 import { File } from 'expo-file-system';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 function SettingsScreen() {
-  const { textSize, setTextSize } = usePreferences();
+  const styles = useFinancePageStyles();
+  const colors = useFinanceColors();
+  const { textSize, setTextSize, appearance, setAppearance } = usePreferences();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -231,7 +235,7 @@ function SettingsScreen() {
             const category = await createCategory({
               name: row.category,
               type: row.type,
-              color: '#55a6ff',
+              color: '#4FA3F7',
             });
             state.setCategories([
               ...useFinanceStore.getState().categories,
@@ -276,11 +280,29 @@ function SettingsScreen() {
           {(['Small', 'Medium', 'Large'] as TextSize[]).map(size => (
             <Pressable key={size} accessibilityRole="radio" accessibilityState={{ checked: textSize === size }}
               onPress={() => perform(() => setTextSize(size))}
-              style={[styles.primaryButton, { backgroundColor: textSize === size ? '#55a6ff' : '#a1afc3' }]}>
-              <Text style={styles.primaryButtonText}>{size}</Text>
+              style={[styles.primaryButton, { backgroundColor: textSize === size ? colors.accent : colors.surfaceRaised }]}>
+              <Text style={[styles.primaryButtonText, textSize !== size && { color: colors.text }]}>{size}</Text>
             </Pressable>
           ))}
         </View>
+      </View>
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>Appearance</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {(['system', 'light', 'dark'] as Appearance[]).map(mode => (
+            <Pressable key={mode} accessibilityRole="radio" accessibilityState={{ checked: appearance === mode }}
+              onPress={() => perform(() => setAppearance(mode))}
+              style={[styles.primaryButton, { backgroundColor: appearance === mode ? colors.accent : colors.surfaceRaised }]}>
+              <Text style={[styles.primaryButtonText, appearance !== mode && { color: colors.text }]}>
+                {mode === 'system' ? 'System' : mode === 'light' ? 'Light' : 'Dark'}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        <Text style={styles.rowMeta}>
+          Light mode uses a bright background. System follows your device
+          appearance.
+        </Text>
       </View>
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Currency</Text>
@@ -389,7 +411,7 @@ function SettingsScreen() {
       {message ? (
         <Text
           accessibilityLiveRegion="polite"
-          style={{ color: '#e9bd69', lineHeight: 22 }}
+          style={{ color: colors.warningText, lineHeight: 22 }}
         >
           {message}
         </Text>
@@ -397,62 +419,53 @@ function SettingsScreen() {
       <Button
         disabled={busy}
         label="Delete all local transactions"
-        onPress={() =>
-          Alert.alert(
+        onPress={async () => {
+          if (!(await confirmAction(
             'Delete all local transactions?',
             'Income and expense records will be permanently deleted. Budgets, categories and savings goals are kept.',
-            [
-              { text: 'Cancel' },
-              {
-                text: 'Delete',
-                style: 'destructive',
-                onPress: () =>
-                  perform(async () => {
-                    let deleted = 0;
-                    try {
-                      for (const row of useFinanceStore
-                        .getState()
-                        .transactions.filter(
-                          (item) => item.syncState !== 'pending',
-                        )) {
-                        await deleteTransaction(row.id);
-                        useFinanceStore
-                          .getState()
-                          .setTransactions(
-                            useFinanceStore
-                              .getState()
-                              .transactions.filter(
-                                (item) => item.id !== row.id,
-                              ),
-                          );
-                        deleted++;
-                      }
-                      setMessage(`${deleted} transactions deleted.`);
-                    } catch {
-                      setMessage(
-                        `${deleted} deleted. Remaining records are still shown; retry to continue.`,
-                      );
-                    }
-                  }),
-              },
-            ],
-          )
-        }
+          ))) return;
+          await perform(async () => {
+            let deleted = 0;
+            try {
+              for (const row of useFinanceStore
+                .getState()
+                .transactions.filter(
+                  (item) => item.syncState !== 'pending',
+                )) {
+                await deleteTransaction(row.id);
+                useFinanceStore
+                  .getState()
+                  .setTransactions(
+                    useFinanceStore
+                      .getState()
+                      .transactions.filter(
+                        (item) => item.id !== row.id,
+                      ),
+                  );
+                deleted++;
+              }
+              setMessage(`${deleted} transactions deleted.`);
+            } catch {
+              setMessage(
+                `${deleted} deleted. Remaining records are still shown; retry to continue.`,
+              );
+            }
+          });
+        }}
       />
       <Button disabled={busy} label="Refresh account data" onPress={refresh} />
       <Button
         disabled={busy}
         label="Sign out"
-        onPress={() =>
-          Alert.alert(
+        onPress={async () => {
+          if (!(await confirmAction(
             'Sign out?',
             'Your financial records and receipt photos stay on this device and are available when you sign into the same account.',
-            [
-              { text: 'Cancel' },
-              { text: 'Sign out', onPress: () => perform(clearAuthUser) },
-            ],
-          )
-        }
+            'Sign out',
+            false,
+          ))) return;
+          await perform(clearAuthUser);
+        }}
       />
     </FinancePage>
   );
@@ -466,6 +479,7 @@ function Button({
   disabled?: boolean;
   onPress: () => void;
 }) {
+  const styles = useFinancePageStyles();
   return (
     <Pressable
       disabled={disabled}

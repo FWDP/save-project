@@ -1,11 +1,13 @@
 import { Text, TextInput } from '@/components/accessible-text';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import {
   FinancePage,
-  financePageStyles as styles,
+  useFinancePageStyles,
 } from '@/components/layout/finance-page';
 import { MonthPicker } from '@/components/month-picker';
+import { useFinanceColors } from '@/constants/finance-theme';
+import { confirmAction } from '@/lib/confirm';
 import { createBudget, updateBudget, deleteBudget } from '@/lib/api';
 import { budgetProgress, budgetSpent, monthTransactions, totalBudgetSpent } from '@/lib/finance';
 import { prepareMonthlyBudget } from '@/lib/budget-form';
@@ -16,6 +18,8 @@ const money = (n: number, currency: string) =>
   new Intl.NumberFormat('en-PH', { style: 'currency', currency }).format(n);
 function BudgetsScreen() {
   const { budgets, transactions, categories, selectedMonth, isLoading, currency, refresh } = useAccountFinance();
+  const styles = useFinancePageStyles();
+  const colors = useFinanceColors();
   const setBudgets = useFinanceStore(state => state.setBudgets);
   const [editing, setEditing] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -90,7 +94,7 @@ function BudgetsScreen() {
         </View>
       ) : null}
       {!isLoading && rows.length > 0 && monthlyExpenses.length > 0 && rows.every((row) => row.spent === 0) ? (
-        <Text style={{ color: '#e9bd69', lineHeight: 22 }}>
+        <Text style={{ color: colors.warningText, lineHeight: 22 }}>
           Expenses exist for this month, but none match the budget category names. Edit a budget category to match the transaction category.
         </Text>
       ) : null}
@@ -135,16 +139,16 @@ function BudgetsScreen() {
                     padding: 12,
                     borderRadius: 8,
                     backgroundColor:
-                      category === c.name ? '#264b78' : '#17243b',
+                      category === c.name ? colors.selectedSurface : colors.border,
                   }}
                 >
-                  <Text style={{ color: '#f4f7fb' }}>{c.name}</Text>
+                  <Text style={{ color: colors.text }}>{c.name}</Text>
                 </Pressable>
               ))}
           </View>
           <TextInput accessibilityLabel="Budget category" value={category} onChangeText={setCategory}
-            editable={!busy && writable} maxLength={80} placeholder="Category / Subcategory" placeholderTextColor="#a1afc3"
-            style={{ padding: 15, backgroundColor: '#081120', color: '#f4f7fb', borderRadius: 8 }} />
+            editable={!busy && writable} maxLength={80} placeholder="Category / Subcategory" placeholderTextColor={colors.textSecondary}
+            style={{ padding: 15, backgroundColor: colors.input, color: colors.text, borderRadius: 8 }} />
           {!expenseCategories.length && (
             <Text style={styles.rowMeta}>
               Enter the category exactly as it appears on your expenses, or create one in More → Categories.
@@ -156,12 +160,12 @@ function BudgetsScreen() {
             value={limit}
             onChangeText={setLimit}
             placeholder="Limit in PHP"
-            placeholderTextColor="#a1afc3"
+            placeholderTextColor={colors.textSecondary}
             keyboardType="decimal-pad"
             style={{
               padding: 15,
-              backgroundColor: '#081120',
-              color: '#f4f7fb',
+              backgroundColor: colors.input,
+              color: colors.text,
               borderRadius: 8,
               fontSize: 16,
             }}
@@ -177,13 +181,13 @@ function BudgetsScreen() {
           </Pressable>
         </View>
       )}
-      {message ? <Text style={{ color: '#ff8195' }}>{message}</Text> : null}
+      {message ? <Text style={{ color: colors.danger }}>{message}</Text> : null}
       {rows.map(({ budget, spent, percent, width, remaining }) => (
         <View key={budget.id} style={styles.card}>
           <View style={styles.rowTop}>
             <Text style={styles.rowTitle}>{budget.category}</Text>
             <Text
-              style={[styles.rowValue, remaining < 0 && { color: '#ff8195' }]}
+              style={[styles.rowValue, remaining < 0 && { color: colors.danger }]}
             >
               {Math.round(percent)}%
             </Text>
@@ -195,7 +199,7 @@ function BudgetsScreen() {
           <View
             style={{
               height: 8,
-              backgroundColor: '#26344b',
+              backgroundColor: colors.borderStrong,
               borderRadius: 8,
               marginVertical: 12,
             }}
@@ -205,13 +209,13 @@ function BudgetsScreen() {
                 width: `${width}%`,
                 height: 8,
                 borderRadius: 8,
-                backgroundColor: remaining < 0 ? '#ff8195' : '#55a6ff',
+                backgroundColor: remaining < 0 ? colors.danger : colors.accent,
               }}
             />
           </View>
           <Text
             style={{
-              color: remaining < 0 ? '#ff8195' : '#a1afc3',
+              color: remaining < 0 ? colors.danger : colors.textSecondary,
               fontSize: 15,
             }}
           >
@@ -230,50 +234,38 @@ function BudgetsScreen() {
                 setOpen(true);
               }}
             >
-              <Text style={{ color: '#75b6ff' }}>Edit</Text>
+              <Text style={{ color: colors.link }}>Edit</Text>
             </Pressable>
             <Pressable
               disabled={busy || !writable}
               style={{ paddingVertical: 16 }}
-              onPress={() =>
-                Alert.alert(
-                  'Delete budget?',
-                  'Transactions in this category will be kept.',
-                  [
-                    { text: 'Cancel' },
-                    {
-                      text: 'Delete',
-                      style: 'destructive',
-                      onPress: async () => {
-                        if (mutating.current || !writable) return;
-                        mutating.current = true;
-                        setBusy(true);
-                        setMessage('');
-                        try {
-                          const user = await getAuthUser();
-                          if (!user) throw new Error('Sign in first.');
-                          await deleteBudget(budget.id);
-                          if (!mounted.current || (await getAuthUser())?.id !== user.id) return;
-                          setBudgets(
-                            useFinanceStore
-                              .getState()
-                              .budgets.filter((b) => b.id !== budget.id),
-                          );
-                          if (editing === budget.id) { setOpen(false); setEditing(null); setCategory(''); setLimit(''); }
-                          void refresh();
-                        } catch (error) {
-                          setMessage(error instanceof Error ? error.message : 'Could not delete budget.');
-                        } finally {
-                          mutating.current = false;
-                          setBusy(false);
-                        }
-                      },
-                    },
-                  ],
-                )
-              }
+              onPress={async () => {
+                if (!(await confirmAction('Delete budget?', 'Transactions in this category will be kept.'))) return;
+                if (mutating.current || !writable) return;
+                mutating.current = true;
+                setBusy(true);
+                setMessage('');
+                try {
+                  const user = await getAuthUser();
+                  if (!user) throw new Error('Sign in first.');
+                  await deleteBudget(budget.id);
+                  if (!mounted.current || (await getAuthUser())?.id !== user.id) return;
+                  setBudgets(
+                    useFinanceStore
+                      .getState()
+                      .budgets.filter((b) => b.id !== budget.id),
+                  );
+                  if (editing === budget.id) { setOpen(false); setEditing(null); setCategory(''); setLimit(''); }
+                  void refresh();
+                } catch (error) {
+                  setMessage(error instanceof Error ? error.message : 'Could not delete budget.');
+                } finally {
+                  mutating.current = false;
+                  setBusy(false);
+                }
+              }}
             >
-              <Text style={{ color: '#ff8195' }}>Delete</Text>
+              <Text style={{ color: colors.danger }}>Delete</Text>
             </Pressable>
           </View>
         </View>
@@ -290,7 +282,7 @@ function BudgetsScreen() {
           <Pressable disabled={busy || !writable} style={{ paddingVertical: 16 }} onPress={() => {
             setEditing(budget.id); setCategory(budget.category); setLimit(''); setMessage(''); setOpen(true);
           }}>
-            <Text style={{ color: '#75b6ff' }}>Convert to monthly</Text>
+            <Text style={{ color: colors.link }}>Convert to monthly</Text>
           </Pressable>
         </View>
       ))}

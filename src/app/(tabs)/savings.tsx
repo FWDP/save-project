@@ -6,8 +6,10 @@ import { Alert, AppState, Pressable, StyleSheet, View } from 'react-native';
 
 import {
     FinancePage,
-    financePageStyles as styles,
+    useFinancePageStyles,
 } from '@/components/layout/finance-page';
+import { useFinanceColors, useThemedStyles, type FinanceColors } from '@/constants/finance-theme';
+import { confirmAction } from '@/lib/confirm';
 import {
     createSavingsGoal,
     deleteSavingsGoal,
@@ -16,6 +18,9 @@ import {
 } from '@/lib/api';
 
 function SavingsScreen() {
+  const styles = useFinancePageStyles();
+  const colors = useFinanceColors();
+  const localStyles = useThemedStyles(makeLocalStyles);
   const [goals, setGoals] = useState<ApiSavingsGoal[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -100,26 +105,14 @@ function SavingsScreen() {
     }
   };
 
-  const removeGoal = (id: string, name: string) => {
-    Alert.alert(
-      'Delete savings goal?',
-      `Are you sure you want to delete "${name}"?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteSavingsGoal(id);
-              setGoals((prev) => prev.filter((g) => g.id !== id));
-            } catch {
-              Alert.alert('Error', 'Failed to delete goal.');
-            }
-          },
-        },
-      ],
-    );
+  const removeGoal = async (id: string, name: string) => {
+    if (!(await confirmAction('Delete savings goal?', `Are you sure you want to delete "${name}"?`))) return;
+    try {
+      await deleteSavingsGoal(id);
+      setGoals((prev) => prev.filter((g) => g.id !== id));
+    } catch {
+      Alert.alert('Error', 'Failed to delete goal.');
+    }
   };
 
   return (
@@ -142,7 +135,7 @@ function SavingsScreen() {
             accessibilityLabel="Goal name"
             style={localStyles.input}
             placeholder="Goal name"
-            placeholderTextColor="#a1afc3"
+            placeholderTextColor={colors.textSecondary}
             value={form.name}
             onChangeText={(name) => setForm({ ...form, name })}
           />
@@ -151,7 +144,7 @@ function SavingsScreen() {
             style={localStyles.input}
             keyboardType="decimal-pad"
             placeholder="Target amount (PHP)"
-            placeholderTextColor="#a1afc3"
+            placeholderTextColor={colors.textSecondary}
             value={form.targetAmount}
             onChangeText={(targetAmount) => setForm({ ...form, targetAmount })}
           />
@@ -171,7 +164,7 @@ function SavingsScreen() {
           </Pressable>
         </View>
       )}
-      {message ? <Text style={{ color: '#ff8195' }}>{message}</Text> : null}
+      {message ? <Text style={{ color: colors.danger }}>{message}</Text> : null}
       <View style={styles.card}>
         <View style={localStyles.headerRow}>
           <Text style={styles.cardTitle}>
@@ -252,7 +245,7 @@ function SavingsScreen() {
   );
 }
 
-const localStyles = StyleSheet.create({
+const makeLocalStyles = (c: FinanceColors) => StyleSheet.create({
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -263,17 +256,17 @@ const localStyles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
-    backgroundColor: '#17243b',
+    backgroundColor: c.border,
   },
   refreshText: {
-    color: '#55a6ff',
+    color: c.accent,
     fontSize: 11,
     fontWeight: '600',
   },
   goalCard: {
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#17243b',
+    borderBottomColor: c.border,
     gap: 6,
   },
   goalTitleWrap: {
@@ -286,13 +279,13 @@ const localStyles = StyleSheet.create({
     alignItems: 'center',
   },
   statusBadge: {
-    backgroundColor: '#1b2a44',
+    backgroundColor: c.accentSoft,
     borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
   statusBadgeText: {
-    color: '#8bb9f8',
+    color: c.link,
     fontSize: 9,
     fontWeight: '700',
   },
@@ -300,12 +293,12 @@ const localStyles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#261924',
+    backgroundColor: c.dangerSurface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   deleteButtonText: {
-    color: '#ff6b81',
+    color: c.danger,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -315,24 +308,24 @@ const localStyles = StyleSheet.create({
     alignItems: 'center',
   },
   fundedText: {
-    color: '#f4f7fb',
+    color: c.text,
     fontSize: 13,
     fontWeight: '700',
   },
   percentText: {
-    color: '#7d8ba6',
+    color: c.textMuted,
     fontSize: 11,
     fontWeight: '600',
   },
   progressTrack: {
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#17243b',
+    backgroundColor: c.border,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    backgroundColor: '#55a6ff',
+    backgroundColor: c.accent,
     borderRadius: 3,
   },
   metaRow: {
@@ -341,12 +334,12 @@ const localStyles = StyleSheet.create({
     alignItems: 'center',
   },
   input: {
-    backgroundColor: '#081120',
-    color: '#f4f7fb',
+    backgroundColor: c.input,
+    color: c.text,
     borderRadius: 9,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#17243b',
+    borderColor: c.border,
   },
 });
 

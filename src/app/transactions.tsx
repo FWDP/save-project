@@ -6,10 +6,13 @@ import { useRouter } from 'expo-router';
 import { FinancePage } from '@/components/layout/finance-page';
 import { MonthPicker } from '@/components/month-picker';
 import { useAccountFinance } from '@/components/providers/account-finance';
+import { useFinanceColors, useThemedStyles, type FinanceColors } from '@/constants/finance-theme';
 import { filterTransactions } from '@/lib/transaction-filters';
 
 function TransactionsScreen() {
   const router = useRouter();
+  const colors = useFinanceColors();
+  const styles = useThemedStyles(makeStyles);
   const { transactions, selectedMonth, isLoading, refresh, currency } = useAccountFinance();
   const [period, setPeriod] = useState<'all' | 'month'>('all');
   const [search, setSearch] = useState('');
@@ -43,7 +46,7 @@ function TransactionsScreen() {
           <RefreshControl
             refreshing={isLoading}
             onRefresh={refresh}
-            tintColor="#55a6ff"
+            tintColor={colors.accent}
           />
         }
         ListHeaderComponent={
@@ -75,7 +78,7 @@ function TransactionsScreen() {
               onChangeText={setSearch}
               style={styles.search}
               placeholder="Search description, merchant, category or tags"
-              placeholderTextColor="#9ba9bf"
+              placeholderTextColor={colors.textSecondary}
             />
             <View style={styles.filters}>
               {(['all', 'expense', 'income'] as const).map((value) => (
@@ -150,45 +153,45 @@ function TransactionsScreen() {
     </FinancePage>
   );
 }
-const styles = StyleSheet.create({
+const makeStyles = (c: FinanceColors) => StyleSheet.create({
   list: { padding: 16, paddingBottom: 100 },
   header: { gap: 12 },
   add: {
     padding: 15,
     borderRadius: 12,
     alignItems: 'center',
-    backgroundColor: '#55a6ff',
+    backgroundColor: c.accent,
   },
-  addText: { color: '#07111f', fontSize: 16, fontWeight: '800' },
+  addText: { color: c.accentText, fontSize: 16, fontWeight: '800' },
   search: {
     padding: 14,
     fontSize: 15,
-    color: '#f4f7fb',
-    backgroundColor: '#111c31',
+    color: c.text,
+    backgroundColor: c.surfaceRaised,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#31405a',
+    borderColor: c.borderStrong,
   },
   filters: { flexDirection: 'row', gap: 8 },
-  chip: { padding: 13, backgroundColor: '#111c31', borderRadius: 10 },
-  selected: { backgroundColor: '#264b78' },
+  chip: { padding: 13, backgroundColor: c.surfaceRaised, borderRadius: 10 },
+  selected: { backgroundColor: c.selectedSurface },
   sort: { minHeight: 44, justifyContent: 'center' },
-  text: { color: '#f4f7fb', fontSize: 15, fontWeight: '600' },
-  meta: { color: '#a1afc3', fontSize: 13, marginTop: 5 },
-  date: { color: '#a1afc3', fontSize: 14, marginTop: 22, marginBottom: 10 },
+  text: { color: c.text, fontSize: 15, fontWeight: '600' },
+  meta: { color: c.textSecondary, fontSize: 13, marginTop: 5 },
+  date: { color: c.textSecondary, fontSize: 14, marginTop: 22, marginBottom: 10 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 18,
     borderBottomWidth: 1,
-    borderColor: '#26344b',
+    borderColor: c.border,
     gap: 12,
   },
   description: { flex: 1 },
-  amount: { color: '#ff8195', fontSize: 15, fontWeight: '700' },
-  income: { color: '#36dc9b' },
+  amount: { color: c.danger, fontSize: 15, fontWeight: '700' },
+  income: { color: c.income },
   empty: {
-    color: '#a1afc3',
+    color: c.textSecondary,
     paddingVertical: 32,
     textAlign: 'center',
     lineHeight: 24,

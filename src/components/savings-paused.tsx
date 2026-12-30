@@ -1,8 +1,9 @@
 import { Text } from '@/components/accessible-text';
 import { View } from 'react-native';
-import { FinancePage, financePageStyles as styles } from '@/components/layout/finance-page';
+import { FinancePage, useFinancePageStyles } from '@/components/layout/finance-page';
 
 export function SavingsPaused() {
+  const styles = useFinancePageStyles();
   return (
     <FinancePage title="Savings" subtitle="Savings integration is temporarily paused">
       <View style={styles.card}>

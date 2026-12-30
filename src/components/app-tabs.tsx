@@ -1,14 +1,16 @@
+import { useFinanceColors } from '@/constants/finance-theme';
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 
 export default function AppTabs() {
+  const colors = useFinanceColors();
   return (
     <NativeTabs
-      backgroundColor="#0a1222"
-      indicatorColor="#1c3458"
-      tintColor="#55a6ff"
+      backgroundColor={colors.tabBar}
+      indicatorColor={colors.accentSoft}
+      tintColor={colors.accent}
       labelStyle={{
-        default: { color: '#7d8ba6' },
-        selected: { color: '#55a6ff' },
+        default: { color: colors.textMuted },
+        selected: { color: colors.accent },
       }}
     >
       <NativeTabs.Trigger name="index">

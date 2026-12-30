@@ -1,6 +1,8 @@
 import { Text, TextInput } from '@/components/accessible-text';
 import { FinancePage } from '@/components/layout/finance-page';
+import { IntroCarousel } from '@/components/intro-carousel';
 import { SaveLogo } from '@/components/save-logo';
+import { useThemedStyles, type FinanceColors } from '@/constants/finance-theme';
 import {
     authConfigured,
     authRedirect,
@@ -18,6 +20,8 @@ export default function OnboardingScreen() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [signup, setSignup] = useState(false);
+  const [intro, setIntro] = useState(true);
+  const styles = useThemedStyles(makeStyles);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const run = async (action: 'password' | 'magic' | 'google' | 'recover') => {
@@ -84,6 +88,15 @@ export default function OnboardingScreen() {
       setBusy(false);
     }
   };
+  if (intro)
+    return (
+      <IntroCarousel
+        onFinish={(mode) => {
+          setSignup(mode === 'signup');
+          setIntro(false);
+        }}
+      />
+    );
   return (
     <FinancePage
       title="Welcome to SAVE"
@@ -177,28 +190,28 @@ export default function OnboardingScreen() {
     </FinancePage>
   );
 }
-const styles = StyleSheet.create({
-  card: { padding: 20, gap: 12, backgroundColor: '#0d1629', borderRadius: 16 },
-  title: { color: '#f4f7fb', fontSize: 24, fontWeight: '800' },
-  label: { color: '#e5ebf5', fontSize: 15 },
+const makeStyles = (c: FinanceColors) => StyleSheet.create({
+  card: { padding: 20, gap: 12, backgroundColor: c.surface, borderRadius: 16 },
+  title: { color: c.text, fontSize: 24, fontWeight: '800' },
+  label: { color: c.text, fontSize: 15 },
   input: {
-    backgroundColor: '#081120',
-    color: '#f4f7fb',
+    backgroundColor: c.input,
+    color: c.text,
     borderWidth: 1,
-    borderColor: '#31405a',
+    borderColor: c.borderStrong,
     borderRadius: 10,
     padding: 14,
     fontSize: 16,
   },
   primary: {
-    backgroundColor: '#55a6ff',
+    backgroundColor: c.accent,
     padding: 16,
     borderRadius: 10,
     alignItems: 'center',
   },
-  primaryText: { color: '#07111f', fontWeight: '800', fontSize: 16 },
+  primaryText: { color: c.accentText, fontWeight: '800', fontSize: 16 },
   secondary: { padding: 14, alignItems: 'center', minHeight: 48 },
-  link: { color: '#75b6ff', fontSize: 14 },
+  link: { color: c.link, fontSize: 14 },
   passwordToggle: { alignSelf: 'flex-end', paddingVertical: 6, paddingHorizontal: 4 },
-  message: { color: '#e9bd69', fontSize: 14, lineHeight: 21 },
+  message: { color: c.warningText, fontSize: 14, lineHeight: 21 },
 });

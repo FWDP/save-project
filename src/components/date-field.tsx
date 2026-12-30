@@ -1,4 +1,5 @@
 import { Text } from '@/components/accessible-text';
+import { useFinanceColors } from '@/constants/finance-theme';
 import { displayDate , localDate, shiftMonth, validDate } from '@/lib/finance';
 import { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
@@ -11,6 +12,7 @@ export function DateField({
   onChange: (date: string) => void;
   label?: string;
 }) {
+  const colors = useFinanceColors();
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(
     (validDate(value) ? value : localDate()).slice(0, 7),
@@ -19,7 +21,7 @@ export function DateField({
   const days = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
   return (
     <View style={{ flex: 1 }}>
-      <Text style={{ color: '#e5ebf5', fontSize: 14, marginBottom: 8 }}>
+      <Text style={{ color: colors.text, fontSize: 14, marginBottom: 8 }}>
         {label}
       </Text>
       <Pressable
@@ -28,14 +30,14 @@ export function DateField({
         onPress={() => setOpen(true)}
         style={{
           padding: 14,
-          backgroundColor: '#081120',
+          backgroundColor: colors.input,
           borderRadius: 9,
           borderWidth: 1,
-          borderColor: '#31405a',
+          borderColor: colors.borderStrong,
           minHeight: 48,
         }}
       >
-        <Text style={{ color: '#f4f7fb', fontSize: 16 }}>
+        <Text style={{ color: colors.text, fontSize: 16 }}>
           {value ? displayDate(value) : 'mm/dd/yyyy'}
         </Text>
       </Pressable>
@@ -48,7 +50,7 @@ export function DateField({
         <View
           style={{
             flex: 1,
-            backgroundColor: '#000b',
+            backgroundColor: colors.scrim,
             justifyContent: 'center',
             padding: 20,
           }}
@@ -56,7 +58,7 @@ export function DateField({
           <View
             accessibilityViewIsModal
             style={{
-              backgroundColor: '#111c31',
+              backgroundColor: colors.surfaceRaised,
               padding: 16,
               borderRadius: 16,
             }}
@@ -73,9 +75,9 @@ export function DateField({
                 onPress={() => setMonth(shiftMonth(month, -1))}
                 style={{ padding: 16 }}
               >
-                <Text style={{ color: '#75b6ff' }}>‹</Text>
+                <Text style={{ color: colors.link }}>‹</Text>
               </Pressable>
-              <Text style={{ color: '#f4f7fb', fontSize: 17 }}>
+              <Text style={{ color: colors.text, fontSize: 17 }}>
                 {date.toLocaleDateString('en-PH', {
                   month: 'long',
                   year: 'numeric',
@@ -86,7 +88,7 @@ export function DateField({
                 onPress={() => setMonth(shiftMonth(month, 1))}
                 style={{ padding: 16 }}
               >
-                <Text style={{ color: '#75b6ff' }}>›</Text>
+                <Text style={{ color: colors.link }}>›</Text>
               </Pressable>
             </View>
             <View style={{ flexDirection: 'row' }}>
@@ -96,7 +98,7 @@ export function DateField({
                   style={{
                     width: '14.285%',
                     textAlign: 'center',
-                    color: '#a1afc3',
+                    color: colors.textSecondary,
                     paddingVertical: 10,
                   }}
                 >
@@ -127,10 +129,10 @@ export function DateField({
                       justifyContent: 'center',
                       borderRadius: 8,
                       backgroundColor:
-                        value === selected ? '#264b78' : 'transparent',
+                        value === selected ? colors.selectedSurface : 'transparent',
                     }}
                   >
-                    <Text style={{ color: '#f4f7fb', fontSize: 16 }}>
+                    <Text style={{ color: colors.text, fontSize: 16 }}>
                       {day}
                     </Text>
                   </Pressable>
@@ -141,7 +143,7 @@ export function DateField({
               onPress={() => setOpen(false)}
               style={{ padding: 16, alignItems: 'center' }}
             >
-              <Text style={{ color: '#75b6ff' }}>Cancel</Text>
+              <Text style={{ color: colors.link }}>Cancel</Text>
             </Pressable>
           </View>
         </View>

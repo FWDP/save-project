@@ -1,4 +1,5 @@
 import { Text } from '@/components/accessible-text';
+import { useFinanceColors } from '@/constants/finance-theme';
 import { budgetSpent, merchantTotals, totalBudgetSpent } from '@/lib/finance';
 import { currencyDigits } from '@/lib/money';
 import { useMemo } from 'react';
@@ -24,30 +25,29 @@ type SaveDashboardProps = {
   transactionCounts: { income: number; expense: number };
 };
 
-const palette = {
-  background: '#070d1a',
-  surface: '#0d1629',
-  surfaceRaised: '#111c31',
-  border: '#17243b',
-  text: '#f4f7fb',
-  muted: '#9ba9bf',
-  blue: '#55a6ff',
-  blueDim: '#1c3458',
-  green: '#19c983',
-  red: '#ff4f6d',
-  purple: '#995cff',
-  cyan: '#12c1d6',
-  orange: '#ff7417',
-  pink: '#e63d99',
-};
+function useDashboardPalette() {
+  const c = useFinanceColors();
+  return useMemo(() => ({
+    background: c.background,
+    surface: c.surface,
+    surfaceRaised: c.surfaceRaised,
+    border: c.border,
+    text: c.text,
+    muted: c.textSecondary,
+    blue: c.blue,
+    blueDim: c.infoSurface,
+    green: c.success,
+    red: c.dangerStrong,
+    purple: c.purple,
+    cyan: c.cyan,
+    orange: c.orange,
+    pink: c.pink,
+    gold: c.accent,
+    accentText: c.accentText,
+  }), [c]);
+}
 
-const categoryColors = [
-  palette.cyan,
-  palette.orange,
-  '#ff9a22',
-  palette.pink,
-  '#19a9dc',
-];
+type DashboardPalette = ReturnType<typeof useDashboardPalette>;
 
 function MetricCard({
   label,
@@ -62,6 +62,8 @@ function MetricCard({
   icon: string;
   note: string;
 }) {
+  const palette = useDashboardPalette();
+  const styles = useMemo(() => makeStyles(palette), [palette]);
   return (
     <View style={styles.metricCard}>
       <View style={styles.metricTopRow}>
@@ -92,6 +94,8 @@ function SectionCard({
   title: string;
   children: React.ReactNode;
 }) {
+  const palette = useDashboardPalette();
+  const styles = useMemo(() => makeStyles(palette), [palette]);
   return (
     <View style={styles.sectionCard}>
       <Text style={styles.sectionTitle}>{title}</Text>
@@ -111,6 +115,9 @@ export function SaveDashboard({
   allExpenses,
   transactionCounts,
 }: SaveDashboardProps) {
+  const palette = useDashboardPalette();
+  const styles = useMemo(() => makeStyles(palette), [palette]);
+  const categoryColors = [palette.cyan, palette.orange, palette.gold, palette.pink, palette.blue];
   const formatMoney = (value: number) => new Intl.NumberFormat('en-PH', { style: 'currency', currency }).format(value);
   const { width } = useWindowDimensions();
   const isWide = width >= 760;
@@ -456,7 +463,7 @@ export function SaveDashboard({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette: DashboardPalette) => StyleSheet.create({
   dashboard: { gap: 14, width: '100%', maxWidth: 980, alignSelf: 'center' },
   pageHeading: { gap: 3, marginBottom: 2 },
   pageTitle: {
@@ -527,15 +534,15 @@ const styles = StyleSheet.create({
   insightBubble: {
     alignSelf: 'flex-start',
     marginTop: 12,
-    backgroundColor: '#123357',
+    backgroundColor: palette.blueDim,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 7,
   },
-  insightText: { color: '#79bcff', fontSize: 13, fontWeight: '600' },
+  insightText: { color: palette.blue, fontSize: 13, fontWeight: '600' },
   progressTrack: {
     height: 6,
-    backgroundColor: '#16223a',
+    backgroundColor: palette.border,
     borderRadius: 10,
     overflow: 'hidden',
     marginTop: 14,
@@ -582,10 +589,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 5,
   },
-  calendarDaySpent: { backgroundColor: '#182a47' },
+  calendarDaySpent: { backgroundColor: palette.surfaceRaised },
   calendarDaySelected: { backgroundColor: palette.blue },
-  calendarDayText: { color: '#66758f', fontSize: 12 },
-  calendarDayTextSelected: { color: '#06101f', fontWeight: '800' },
+  calendarDayText: { color: palette.muted, fontSize: 12 },
+  calendarDayTextSelected: { color: palette.accentText, fontWeight: '800' },
   legendRow: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
@@ -628,7 +635,7 @@ const styles = StyleSheet.create({
   dailyBarArea: { flex: 1, width: '70%', justifyContent: 'flex-end' },
   dailyBar: {
     width: '100%',
-    backgroundColor: '#4f88cf',
+    backgroundColor: palette.blue,
     borderTopLeftRadius: 3,
     borderTopRightRadius: 3,
   },
@@ -640,11 +647,11 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 5,
   },
-  merchantName: { color: '#dce5f4', fontSize: 13, fontWeight: '600', flex: 1 },
-  merchantAmount: { color: '#dce5f4', fontSize: 13, fontWeight: '700' },
+  merchantName: { color: palette.text, fontSize: 13, fontWeight: '600', flex: 1 },
+  merchantAmount: { color: palette.text, fontSize: 13, fontWeight: '700' },
   merchantTrack: {
     height: 4,
-    backgroundColor: '#16223a',
+    backgroundColor: palette.border,
     borderRadius: 5,
     overflow: 'hidden',
   },
@@ -668,8 +675,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   budgetDot: { width: 7, height: 7, borderRadius: 4 },
-  budgetName: { color: '#e5ecf7', fontSize: 11, fontWeight: '600' },
-  budgetAmount: { color: '#adb9cc', fontSize: 12 },
+  budgetName: { color: palette.text, fontSize: 11, fontWeight: '600' },
+  budgetAmount: { color: palette.muted, fontSize: 12 },
   budgetMeta: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -681,7 +688,7 @@ const styles = StyleSheet.create({
   budgetTrack: {
     height: 4,
     borderRadius: 5,
-    backgroundColor: '#16223a',
+    backgroundColor: palette.border,
     overflow: 'hidden',
   },
   budgetFill: { height: '100%', borderRadius: 5 },

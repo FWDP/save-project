@@ -11,9 +11,11 @@ import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, View } from '
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useExpenseDraftStore } from '@/store/expense-draft-store';
+import { useThemedStyles, type FinanceColors } from '@/constants/finance-theme';
 
 function ReceiptCameraScreen() {
   const router = useRouter();
+  const styles = useThemedStyles(makeStyles);
   const camera = useRef<CameraView>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const [photoUri, setPhotoUri] = useState<string | null>(null);
@@ -151,7 +153,7 @@ function ReceiptCameraScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: FinanceColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: '#000' },
   preview: { flex: 1, backgroundColor: '#000' },
   confirmBar: {
@@ -190,22 +192,22 @@ const styles = StyleSheet.create({
   },
   permission: {
     flex: 1,
-    backgroundColor: '#070d1a',
+    backgroundColor: c.background,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 30,
     gap: 18,
   },
-  permissionTitle: { color: '#f4f7fb', fontSize: 22, fontWeight: '800' },
-  permissionText: { color: '#96a3b8', textAlign: 'center', lineHeight: 21 },
+  permissionTitle: { color: c.text, fontSize: 22, fontWeight: '800' },
+  permissionText: { color: c.textSecondary, textAlign: 'center', lineHeight: 21 },
   permissionButton: {
-    backgroundColor: '#5ca9ff',
+    backgroundColor: c.accent,
     borderRadius: 10,
     paddingHorizontal: 24,
     paddingVertical: 13,
   },
-  permissionButtonText: { color: '#07111f', fontWeight: '800' },
-  cancelText: { color: '#aeb9cb' },
+  permissionButtonText: { color: c.accentText, fontWeight: '800' },
+  cancelText: { color: c.textSecondary },
 });
 
 export default function AccountPage() { return <ReceiptCameraScreen />; }

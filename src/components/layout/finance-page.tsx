@@ -1,5 +1,6 @@
 import { Text } from '@/components/accessible-text';
 import { useAccountFinance } from '@/components/providers/account-finance';
+import { useFinanceColors, useThemedStyles, type FinanceColors } from '@/constants/finance-theme';
 import { useFocusEffect } from 'expo-router';
 import { type PropsWithChildren, useState, useCallback } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -26,6 +27,8 @@ export function FinancePage({
   const { refresh, isLoading, lastUpdatedAt, syncError } = useAccountFinance();
   useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const colors = useFinanceColors();
+  const styles = useThemedStyles(makePageStyles);
   const updatedLabel = lastUpdatedAt
     ? new Date(lastUpdatedAt).toLocaleTimeString([], {
         hour: '2-digit',
@@ -62,7 +65,7 @@ export function FinancePage({
               onPress={refresh}
               style={{ paddingVertical: 12 }}
             >
-              <Text style={{ color: '#75b6ff' }}>Reload device data</Text>
+              <Text style={{ color: colors.link }}>Reload device data</Text>
             </Pressable>
           ) : null}
         </View>
@@ -76,7 +79,7 @@ export function FinancePage({
               <RefreshControl
                 refreshing={refreshing ?? isLoading}
                 onRefresh={onRefresh ?? refresh}
-                tintColor="#55a6ff"
+                tintColor={colors.accent}
               />
             }
             contentContainerStyle={styles.content}
@@ -93,28 +96,28 @@ export function FinancePage({
   );
 }
 
-export const financePageStyles = StyleSheet.create({
+const makeFinancePageStyles = (c: FinanceColors) => StyleSheet.create({
   card: {
-    backgroundColor: '#0d1629',
+    backgroundColor: c.surface,
     borderWidth: 1,
-    borderColor: '#17243b',
+    borderColor: c.border,
     borderRadius: 12,
     padding: 14,
   },
   cardTitle: {
-    color: '#f4f7fb',
+    color: c.text,
     fontSize: 14,
     fontWeight: '700',
     marginBottom: 12,
   },
   emptyTitle: {
-    color: '#f4f7fb',
+    color: c.text,
     fontSize: 16,
     fontWeight: '700',
     textAlign: 'center',
   },
   emptyText: {
-    color: '#a1afc3',
+    color: c.textSecondary,
     fontSize: 12,
     lineHeight: 18,
     textAlign: 'center',
@@ -123,7 +126,7 @@ export const financePageStyles = StyleSheet.create({
   row: {
     paddingVertical: 13,
     borderBottomWidth: 1,
-    borderBottomColor: '#17243b',
+    borderBottomColor: c.border,
   },
   rowTop: {
     flexDirection: 'row',
@@ -131,22 +134,26 @@ export const financePageStyles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
   },
-  rowTitle: { color: '#e7edf7', fontSize: 15, fontWeight: '700', flex: 1 },
-  rowValue: { color: '#f4f7fb', fontSize: 15, fontWeight: '700' },
-  rowMeta: { color: '#a1afc3', fontSize: 13, marginTop: 5 },
+  rowTitle: { color: c.text, fontSize: 15, fontWeight: '700', flex: 1 },
+  rowValue: { color: c.text, fontSize: 15, fontWeight: '700' },
+  rowMeta: { color: c.textSecondary, fontSize: 13, marginTop: 5 },
   primaryButton: {
-    backgroundColor: '#55a6ff',
+    backgroundColor: c.accent,
     borderRadius: 10,
     paddingVertical: 13,
     paddingHorizontal: 16,
     alignItems: 'center',
     marginTop: 16,
   },
-  primaryButtonText: { color: '#07111f', fontSize: 15, fontWeight: '800' },
+  primaryButtonText: { color: c.accentText, fontSize: 15, fontWeight: '800' },
 });
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#070d1a' },
+export function useFinancePageStyles() {
+  return useThemedStyles(makeFinancePageStyles);
+}
+
+const makePageStyles = (c: FinanceColors) => StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: c.background },
   header: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -154,7 +161,7 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#17243b',
+    borderBottomColor: c.border,
   },
   menuButton: {
     width: 48,
@@ -163,11 +170,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: 4,
   },
-  menuText: { color: '#c6d0e0', fontSize: 20 },
+  menuText: { color: c.textSecondary, fontSize: 20 },
   headerText: { flex: 1 },
-  title: { color: '#f4f7fb', fontSize: 25, fontWeight: '800' },
-  subtitle: { color: '#a1afc3', fontSize: 14, marginTop: 3 },
-  sync: { color: '#19c983', fontSize: 12, marginTop: 7 },
-  syncError: { color: '#f7b719' },
+  title: { color: c.text, fontSize: 25, fontWeight: '800' },
+  subtitle: { color: c.textSecondary, fontSize: 14, marginTop: 3 },
+  sync: { color: c.success, fontSize: 12, marginTop: 7 },
+  syncError: { color: c.warning },
   content: { padding: 10, paddingBottom: 110, gap: 12 },
 });

@@ -1,4 +1,5 @@
 import { Text } from '@/components/accessible-text';
+import { useFinanceColors } from '@/constants/finance-theme';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -16,6 +17,7 @@ export default function AuthCallback() {
     next?: string;
   }>();
   const router = useRouter();
+  const colors = useFinanceColors();
   const [message, setMessage] = useState('Completing sign-in…');
   useEffect(() => {
     const query = new URLSearchParams();
@@ -37,9 +39,9 @@ export default function AuthCallback() {
   }, [params.code, params.error, params.error_description, params.next, router]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 24 }}>
-      <Text style={{ color: '#f4f7fb' }}>{message}</Text>
+      <Text style={{ color: colors.text }}>{message}</Text>
       <Pressable onPress={() => router.replace('/onboarding')}>
-        <Text style={{ color: '#75b6ff' }}>Back to sign in</Text>
+        <Text style={{ color: colors.link }}>Back to sign in</Text>
       </Pressable>
     </View>
   );
