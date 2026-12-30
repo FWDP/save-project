@@ -61,6 +61,7 @@ build_android() {
   esac
   check_node
   ensure_android_sdk
+  export NODE_ENV="$([ "$variant" = "release" ] && echo production || echo development)"
 
   if [ "$variant" = "release" ]; then
     warn "Release APK is currently DEBUG-SIGNED (android/app/build.gradle uses signingConfigs.debug for release)."
@@ -80,6 +81,7 @@ build_android() {
 
 build_web() {
   check_node
+  export NODE_ENV=production
   log "Exporting static web bundle (npx expo export --platform web)…"
   npx expo export --platform web
   log "Done. Web output: dist/"
@@ -94,6 +96,7 @@ build_eas() {
   esac
   check_node
   command -v npx >/dev/null 2>&1 || die "npx not found."
+  export NODE_ENV=production
 
   if [ "$platform" = "android" ] || [ "$platform" = "all" ]; then
     ensure_android_sdk
