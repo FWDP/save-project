@@ -13,6 +13,12 @@ function fixture() {
   const overrides = {
     './finance-reset': { resetDeviceFinancesOnce: async () => {} },
     '@react-native-async-storage/async-storage': storage,
+    // Encryption is exercised in secure-json.test.cjs; here use a plaintext
+    // passthrough over the same disk so the finance logic is tested in isolation.
+    './secure-json': {
+      readSecureJSON: async key => { const v = disk.get(key); return v == null ? null : JSON.parse(v); },
+      writeSecureJSON: async (key, value) => { if (fail) throw new Error('disk full'); disk.set(key, JSON.stringify(value)); },
+    },
     'expo-crypto': { randomUUID: () => `uuid-${++sequence}` },
     './auth': { getAuthUser: async () => owner ? { id: owner } : null, accessToken: async expected => { if (owner !== expected) throw new Error('Account changed'); return 'test-token'; } },
     './api': { getApiBaseUrl: () => 'https://sync.example.test' },

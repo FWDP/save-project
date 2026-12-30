@@ -1,5 +1,5 @@
 import { resetDeviceFinancesOnce } from './finance-reset';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { readSecureJSON, writeSecureJSON } from './secure-json';
 import { randomUUID } from 'expo-crypto';
 import { getAuthUser, accessToken } from './auth';
 import { exchangeFinances, restoreSnapshot, syncSettingsKey, type SyncSettings, type ConflictChoice, type RemoteSnapshot } from '../../shared/finance-sync';
@@ -27,9 +27,9 @@ export async function financeOwner() {
 }
 async function read(owner: string): Promise<LocalFinances> {
     await resetDeviceFinancesOnce();
-    const raw = await AsyncStorage.getItem(prefix + owner);
-    if (raw !== null)
-        return JSON.parse(raw);
+    const stored = await readSecureJSON<LocalFinances>(prefix + owner);
+    if (stored !== null)
+        return stored;
     // Import only data already on this device. Never download financial records.
     const legacy = await import('./sqlite');
     legacy.initializeDatabase();
@@ -46,7 +46,7 @@ async function read(owner: string): Promise<LocalFinances> {
         categories: cached?.categories.length ? cached.categories : [...BUILTIN_CATEGORIES],
         goals: [],
     };
-    await AsyncStorage.setItem(prefix + owner, JSON.stringify(snapshot));
+    await writeSecureJSON(prefix + owner, snapshot);
     return snapshot;
 }
 export function loadLocalFinances(owner: string) {
@@ -63,7 +63,7 @@ export async function mutateLocal<T>(operation: (data: LocalFinances, owner: str
         if (await financeOwner() !== owner)
             throw new Error('Account changed. Please retry.');
         const result = operation(data, owner);
-        await AsyncStorage.setItem(prefix + owner, JSON.stringify(data));
+        await writeSecureJSON(prefix + owner, data);
         return result;
     });
 }
@@ -143,18 +143,16 @@ export async function getDatabaseSyncSettings() {
     const owner = await financeOwner();
     return serial(async () => {
         await read(owner);
-        const raw = await AsyncStorage.getItem(syncSettingsKey(owner));
-        return raw ? JSON.parse(raw) as SyncSettings : { enabled: false };
+        return (await readSecureJSON<SyncSettings>(syncSettingsKey(owner))) ?? { enabled: false };
     });
 }
 export async function setDatabaseSyncEnabled(enabled: boolean) {
     const owner = await financeOwner();
     return serial(async () => {
         await read(owner);
-        const raw = await AsyncStorage.getItem(syncSettingsKey(owner));
-        const settings: SyncSettings = { ...(raw ? JSON.parse(raw) : {}), enabled };
+        const settings: SyncSettings = { ...((await readSecureJSON<SyncSettings>(syncSettingsKey(owner))) ?? {}), enabled };
         if (await financeOwner() !== owner) throw new Error('Account changed.');
-        await AsyncStorage.setItem(syncSettingsKey(owner), JSON.stringify(settings));
+        await writeSecureJSON(syncSettingsKey(owner), settings);
         return settings;
     });
 }
@@ -163,12 +161,11 @@ export async function syncLocalFinances(choice?: ConflictChoice) {
     return serial(async () => {
         const local = await read(owner);
         const key = syncSettingsKey(owner);
-        const raw = await AsyncStorage.getItem(key);
-        const settings: SyncSettings = raw ? JSON.parse(raw) : { enabled: false };
+        const settings: SyncSettings = (await readSecureJSON<SyncSettings>(key)) ?? { enabled: false };
         const assertActive = async () => {
             if (await financeOwner() !== owner) throw new Error('Account changed. Your device records were not replaced.');
-            const current = await AsyncStorage.getItem(key);
-            if (!current || !JSON.parse(current).enabled) throw new Error('Database sync is off.');
+            const current = await readSecureJSON<SyncSettings>(key);
+            if (!current || !current.enabled) throw new Error('Database sync is off.');
         };
         const request = async (method: 'GET' | 'PUT', payload?: RemoteSnapshot & { consent: true }) => {
             const { getApiBaseUrl } = await import('./api');
@@ -194,8 +191,8 @@ export async function syncLocalFinances(choice?: ConflictChoice) {
         if (!result) return settings;
         await assertActive();
         const merged = restoreSnapshot<LocalFinances>(result.snapshot, local, owner, BUILTIN_CATEGORIES);
-        await AsyncStorage.setItem(prefix + owner, JSON.stringify(merged));
-        await AsyncStorage.setItem(key, JSON.stringify(result.settings));
+        await writeSecureJSON(prefix + owner, merged);
+        await writeSecureJSON(key, result.settings);
         return result.settings;
     });
 }

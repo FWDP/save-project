@@ -155,9 +155,49 @@ export type StellarVaultGoalsResponse = {
   contractId: string;
 };
 
+// __DEV__ is injected by React Native; treat an undefined value (e.g. unit-test
+// transpilation) as development so harnesses keep the local HTTP fallbacks.
+const isDevBuild = typeof __DEV__ === 'undefined' || __DEV__;
+
+function isPrivateHost(hostname: string): boolean {
+  return (
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname === '10.0.2.2' ||
+    /^192\.168\.\d{1,3}\.\d{1,3}$/.test(hostname) ||
+    /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname) ||
+    /^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(hostname)
+  );
+}
+
+function secureApiUrl(url: string): string {
+  if (isDevBuild) return url;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error('EXPO_PUBLIC_API_URL is not a valid URL.');
+  }
+  if (parsed.protocol !== 'https:' && !isPrivateHost(parsed.hostname)) {
+    throw new Error(
+      'Production API endpoint must use HTTPS. Set EXPO_PUBLIC_API_URL to an https:// URL.',
+    );
+  }
+  return url;
+}
+
 export function getApiBaseUrl(): string {
-  if (process.env.EXPO_PUBLIC_API_URL) {
-    return process.env.EXPO_PUBLIC_API_URL;
+  const configured = process.env.EXPO_PUBLIC_API_URL;
+  if (configured) {
+    return secureApiUrl(configured);
+  }
+
+  // Plaintext LAN/emulator fallbacks are development-only. A production build
+  // must point at a configured HTTPS endpoint rather than silently use HTTP.
+  if (!isDevBuild) {
+    throw new Error(
+      'EXPO_PUBLIC_API_URL is not configured. Set an HTTPS API endpoint for production builds.',
+    );
   }
 
   if (Platform.OS === 'web') {

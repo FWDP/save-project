@@ -63,16 +63,33 @@ build_android() {
   ensure_android_sdk
   export NODE_ENV="$([ "$variant" = "release" ] && echo production || echo development)"
 
+  local task="assembleDebug"
+  local use_release_keystore=0
   if [ "$variant" = "release" ]; then
-    warn "Release APK is currently DEBUG-SIGNED (android/app/build.gradle uses signingConfigs.debug for release)."
-    warn "For a store/production release, configure a dedicated release keystore or use 'eas android production'."
-    warn "Never commit keystore passwords; supply them via env/gradle properties or EAS credentials."
+    task="assembleRelease"
+    if [ -n "${SAVE_KEYSTORE_FILE:-}" ] && [ -n "${SAVE_KEYSTORE_PASSWORD:-}" ] && [ -n "${SAVE_KEY_ALIAS:-}" ] && [ -n "${SAVE_KEY_PASSWORD:-}" ]; then
+      use_release_keystore=1
+      log "Release signing enabled: keystore=$SAVE_KEYSTORE_FILE alias=$SAVE_KEY_ALIAS (passwords hidden)."
+    else
+      warn "Release APK will be DEBUG-SIGNED (no SAVE_KEYSTORE_* env set)."
+      warn "For store distribution set SAVE_KEYSTORE_FILE, SAVE_KEYSTORE_PASSWORD, SAVE_KEY_ALIAS, SAVE_KEY_PASSWORD."
+      warn "Never commit keystore files or passwords; keep them outside the repo."
+    fi
   fi
 
-  local task="assembleDebug"
-  [ "$variant" = "release" ] && task="assembleRelease"
   log "Building Android $variant (./gradlew $task)…"
-  ( cd android && ./gradlew "$task" )
+  (
+    cd android
+    if [ "$use_release_keystore" = "1" ]; then
+      # Gradle reads ORG_GRADLE_PROJECT_* as project properties; keeps secrets
+      # out of the command line (visible via ps) and out of the repo.
+      export ORG_GRADLE_PROJECT_SAVE_KEYSTORE_FILE="$SAVE_KEYSTORE_FILE"
+      export ORG_GRADLE_PROJECT_SAVE_KEYSTORE_PASSWORD="$SAVE_KEYSTORE_PASSWORD"
+      export ORG_GRADLE_PROJECT_SAVE_KEY_ALIAS="$SAVE_KEY_ALIAS"
+      export ORG_GRADLE_PROJECT_SAVE_KEY_PASSWORD="$SAVE_KEY_PASSWORD"
+    fi
+    ./gradlew "$task"
+  )
 
   local out="android/app/build/outputs/apk/$variant"
   log "Done. APK output: $out"
