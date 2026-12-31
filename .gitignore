@@ -11,6 +11,9 @@ dist/
 web-build/
 expo-env.d.ts
 
+# Local build output & release signing (keystore lives here, never committed)
+/build/
+
 # Native
 .kotlin/
 *.orig.*

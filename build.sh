@@ -67,6 +67,11 @@ build_android() {
   local use_release_keystore=0
   if [ "$variant" = "release" ]; then
     task="assembleRelease"
+    # Convenience: load the gitignored keystore.env if present and not already set.
+    if [ -f keystore.env ] && [ -z "${SAVE_KEYSTORE_FILE:-}" ]; then
+      set -a; . ./keystore.env; set +a
+      log "Loaded release signing config from keystore.env"
+    fi
     if [ -n "${SAVE_KEYSTORE_FILE:-}" ] && [ -n "${SAVE_KEYSTORE_PASSWORD:-}" ] && [ -n "${SAVE_KEY_ALIAS:-}" ] && [ -n "${SAVE_KEY_PASSWORD:-}" ]; then
       use_release_keystore=1
       log "Release signing enabled: keystore=$SAVE_KEYSTORE_FILE alias=$SAVE_KEY_ALIAS (passwords hidden)."
